@@ -15,7 +15,7 @@ bukan hukum. Font, warna, dan konten selalu milik brand user.
 6. Glow yang benar (dan kapan tidak)
 7. Latar Three.js: nebula, debu, grid, ornamen 3D, bloom
 7b–7d. Latar terang & pergantian, gerak latar, permukaan latar (termasuk grainy gradient)
-7e. Menu gaya render objek (flat, clay, glossy, kaca, isometrik, emas, garis neon)
+7e. Menu gaya render objek (flat, clay, glossy, kaca, isometrik, garis 2D, emas, garis neon)
 8. Tile ikon & mockup UI
 9. Ketikan / angka hidup yang deterministik
 9b. Video sebagai layer footage (clip, sinkron timeline, ekspor)
@@ -214,12 +214,30 @@ hampir tidak terlihat — itu lapisan dasar, bukan jawaban bila video terasa sta
 - Penutup yang ditahan (logo, CTA) tetap diberi push pelan; jangan membeku.
 - Hindari bolak-balik dekat–jauh lebih cepat daripada pembaca sempat membaca atau
   melihat — terasa pusing. Teks muncul setelah kamera tiba, bukan di tengah perpindahan.
+- **Zoom jangan terasa "geser dulu baru zoom".** Men-tween titik fokus dan skala secara
+  linear terpisah (seperti `shot()` di bawah) membuat pergeseran terlihat lebih dulu
+  daripada pembesaran. Untuk perpindahan
+  yang sifatnya ZOOM ke elemen yang sudah terlihat, pakai zoom titik-tetap dengan skala
+  logaritmik (`shotZoom()` di bawah). `shot()` linear hanya untuk PINDAH ke elemen lain,
+  karena di sana geser memang disengaja. Rumus dan jebakannya ada di `kartun-panggung.md`
+  Hukum 1.
 
 **Rig**
 ```js
 const CAM = {s:1, fx:W/2, fy:H/2};                       // skala + titik fokus (koordinat dunia)
-const shot  = (at, dur, s, fx, fy, ease='power2.inOut') => tl.to(CAM, {s, fx, fy, duration:dur, ease}, at);
-const cutTo = (at, s, fx, fy) => tl.set(CAM, {s, fx, fy}, at);   // lompat di titik cut
+const shot  = (at, dur, s, fx, fy, ease='power2.inOut') => { CAM0 = {s, fx, fy}; return tl.to(CAM, {s, fx, fy, duration:dur, ease}, at); };   // PINDAH elemen (geser disengaja)
+const cutTo = (at, s, fx, fy) => { CAM0 = {s, fx, fy}; tl.set(CAM, {s, fx, fy}, at); };   // lompat di titik cut
+// ZOOM ke elemen: skala murni di sekitar titik tetap F (layar), skala logaritmik → geser & zoom terkunci.
+// F dijepit ke area aman supaya terbaca sebagai zoom; subjek bisa berakhir sedikit di luar tengah.
+let CAM0 = {...CAM};                                         // target terakhir, dilacak di JS (deterministik)
+function shotZoom(at, dur, s, fx, fy, ease='power2.inOut'){ const a = {...CAM0}, o = {p:0};
+  if (Math.abs(Math.log(s / a.s)) < .08) return shot(at, dur, s, fx, fy, ease);   // hampir tanpa zoom → geser biasa
+  let sx = W/2 + ((a.fx*a.s - fx*s)/(a.s - s) - a.fx)*a.s, sy = H/2 + ((a.fy*a.s - fy*s)/(a.s - s) - a.fy)*a.s;
+  sx = Math.min(W*.89, Math.max(W*.11, sx)); sy = Math.min(H*.83, Math.max(H*.17, sy));
+  const Fx = a.fx + (sx - W/2)/a.s, Fy = a.fy + (sy - H/2)/a.s, l0 = Math.log(a.s), l1 = Math.log(s);
+  CAM0 = {s, fx: Fx - (Fx - a.fx)*a.s/s, fy: Fy - (Fy - a.fy)*a.s/s};
+  tl.fromTo(o, {p:0}, {p:1, duration:dur, ease, immediateRender:false, onUpdate(){ const z = Math.exp(l0 + (l1 - l0)*o.p);
+    CAM.s = z; CAM.fx = Fx - (Fx - a.fx)*a.s/z; CAM.fy = Fy - (Fy - a.fy)*a.s/z; }}, at); }
 // ukuran dari elemen: fill ≈ bagian frame yang diisi target (close-up besar, medium close-up sedang)
 const rectIn = (el, root) => { let x = 0, y = 0, n = el;
   while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
@@ -545,12 +563,16 @@ berputar dan ternyata benda 3D). Mencampur tanpa alasan terasa seperti kumpulan 
 | Isometrik | sudut 30°, tanpa perspektif, blok rapi | transform isometri CSS atau kamera ortografik | properti, SaaS, peta proses |
 | Logam/marmer realistis | PBR, kedalaman bidang, gelap sinematik | Three.js PBR + HDRI + DOF, atau render/generator diimpor sebagai lapisan | penghargaan, mewah, event |
 | Garis neon di gelap | outline tipis bercahaya, lengkung/bingkai berlapis | SVG stroke + glow tipis, atau garis Three.js | tech, musik, portal |
+| Garis 2D (line art) | benda yang dibicarakan digambar sebagai kontur + sedikit garis dalam; satu bagian beraksen; latar polos | SVG path + GSAP (`assets/starter-garis2d.html`); gerak dari garis yang digambar, sendi, isi naik | motivasi/kutipan, explainer ringan, opener bertema |
 | Ilustrasi karakter flat | tokoh vektor, warna hangat, tekstur tipis | SVG/PNG berlapis | komunitas, layanan, explainer |
 
 - Objek realistis (logam, marmer, perangkat) paling efisien dibuat sebagai gambar/video dari
   generator atau render 3D, lalu dianimasikan sebagai lapisan (parallax, masuk/keluar, DOF
   palsu) — jangan memaksa Three.js bila hasilnya jauh di bawah.
 - Gaya render ditulis di style brief dan berbeda dari proyek sebelumnya.
+- **Garis 2D** punya dokumen sendiri (`references/garis-2d.md`) karena mudah gagal di satu titik:
+  bentuknya jatuh jadi kotak/lingkaran/batang untuk semua naskah, padahal bendanya harus benda yang
+  dibicarakan kalimat itu — digambar sebagai kontur, garis dalam, dan bagian penanda.
 
 ## 8. Tile ikon & mockup UI
 

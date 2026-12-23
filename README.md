@@ -7,7 +7,7 @@
 **An agent skill that turns your AI coding agent into a motion designer.**<br>
 Openers, promos, product demos, kinetic typography, and explainers — built as a single `index.html` that plays like video, not like slides.
 
-[![Version](https://img.shields.io/badge/version-1.19.0-2f6fd6?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.53.1-2f6fd6?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3fa34d?style=flat-square)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-1c2a4a?style=flat-square)](#install)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI%20%C2%B7%20Cursor-7a5af5?style=flat-square)](#install)
@@ -34,15 +34,17 @@ It also stops every project from looking the same. The look is **derived from yo
 | 🖥️ **Product & SaaS demos** | UI assembled and used on screen, camera following the clicks | 20–60 s |
 | 🔤 **Kinetic typography** | lyric-style statements, event announcements, manifestos | 10–30 s |
 | 📺 **Bumpers, idents, channel intros** | short brand moments that loop | 3–10 s |
-| 🧭 **Explainers** | six explainer styles, optional voice-over sync, 16:9 or 9:16 | 30–120 s |
+| 🧭 **Explainers** | seven explainer styles, optional voice-over sync, 16:9 or 9:16 | 30–120 s |
+| 🗣️ **Talking-head edits** | your recording becomes the base layer: pauses cut, word-by-word captions, smooth zooms on emphasized sentences, b-roll per sentence (motion graphics, text, photos, footage, source screenshots), objects placed behind the speaker | 20 s – 3 min |
+| ✏️ **Line-art videos** | the object each sentence talks about, drawn as a moving line — motivational and quote videos, light explainers | 20–60 s |
 | 🎥 **Video layers** | your own or generated clips placed like footage — inside devices, frames, and masks, locked to the timeline | — |
-| 🎞️ **After Effects builds** | cartoon explainers built directly inside AE through the Higgsfield MCP bridge | — |
+| 🎞️ **After Effects versions** | a finished web animation exported to AE as an editable comp (JSX script + keyframe data), or cartoon explainers built directly inside AE through the Higgsfield MCP bridge | — |
 
 Every deliverable is one `index.html`: double-click to play, autoplay + loop, `?debug=1` for a scrub bar, and an optional frame-by-frame export to MP4.
 
 ## Style gallery
 
-> Each frame below is a **single static scene** built for this README with **fictional brands and data**. The portrait, product photos, port photo, engraving, and cartoon cutouts were generated with GPT Image 2.5; everything else is HTML, CSS, and SVG. Real projects take their palette, type, and imagery from your brand.
+> Each frame below is a **single static scene** built for this README with **fictional brands and data**. The portrait, product photos, port photo, engraving, and cartoon cutouts were generated with GPT Image 2.5; the cartoon stage frame is a still from its starter's Canvas demo; everything else is HTML, CSS, and SVG. Real projects take their palette, type, and imagery from your brand.
 
 <table>
 <tr>
@@ -66,7 +68,7 @@ Every deliverable is one `index.html`: double-click to play, autoplay + loop, `?
 <td><img src="docs/gallery/11-cartoon-collage.jpg" alt="Cartoon collage explainer"><br><b>Cartoon collage</b> · explainer<br><sub>Cream paper, flat illustration cutouts, color pills, handwriting. Science, education.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/gallery/06-cartoon-stage.jpg" alt="Cartoon stage explainer"><br><b>Cartoon stage</b> · explainer<br><sub>One living stage per scene, jointed characters, no captions. Education with characters.</sub></td>
+<td><img src="docs/gallery/06-cartoon-stage.jpg" alt="Cartoon stage explainer"><br><b>Cartoon stage</b> · explainer<br><sub>One living stage per scene, springy characters that act, a camera that follows them, cartoon sound. Education with characters.</sub></td>
 <td><img src="docs/gallery/12-more-combinations.jpg" alt="Style brief with three concept candidates and one recommended pick"><br><b>…and many more</b><br><sub>10 styles × 19 concepts × 9 render families — three candidates, one pick.</sub></td>
 </tr>
 </table>
@@ -121,7 +123,7 @@ Each concept ships as principles and a menu of openings, transitions, and ending
 </details>
 
 <details>
-<summary><b>6 explainer styles</b> — each with its own starter</summary>
+<summary><b>7 explainer styles</b> — each with its own starter</summary>
 
 | Style | Look | Best for |
 |---|---|---|
@@ -130,7 +132,8 @@ Each concept ships as principles and a menu of openings, transitions, and ending
 | Visual journalism | black, real photos with source tags, highlighter, dashed annotations | news, current issues |
 | White catalog | white grid, photo cutouts, mixed typography, scribbles | products, brands |
 | Vintage sketch | sepia paper, engraving art, classic serifs, rust annotations | history, biography |
-| Cartoon stage | one stage per scene, jointed characters, no captions | education with characters |
+| Cartoon stage | one stage per scene, springy full-body characters with five-finger hands, overlapping action, a camera that follows and dives into objects, object-carried transitions, cartoon sound effects, no captions; characters are drawn in code by default, or built from painted part sheets made with an image model | education with characters |
+| Satellite map | one satellite map the camera flies over, flat map ↔ globe, glowing regions, routes with moving cargo, pinned cards | geography, trade, routes, exploration history |
 
 </details>
 
@@ -180,6 +183,12 @@ Promo for our editing app with a screen recording playing inside a laptop mockup
 ```text
 A cartoon explainer on why volcanoes erupt, for kids, 9:16, I will send a voice-over later.
 ```
+```text
+Edit this recording of me talking: cut the pauses, add captions and b-roll. Show me the plan first.
+```
+```text
+A 30-second motivational video in line art, one idea per sentence. Script attached.
+```
 
 **Getting better results**
 
@@ -226,11 +235,15 @@ The skill triggers on requests like "make an opener…", "promo video…", "expl
 |---|---|
 | **Watch** the result | a browser + internet (GSAP and fonts load from a CDN). Nothing else. |
 | Verify frames automatically | Node + puppeteer (`scripts/snap.mjs`) — optional; `?debug=1` works by hand |
-| Export MP4 | Node + puppeteer + ffmpeg (`scripts/export-frames.mjs`) — optional |
+| Export MP4 | Node + puppeteer + ffmpeg (`scripts/export-frames.mjs`, or `scripts/kanvas.mjs` for the cartoon stage) — optional |
+| Cartoon characters from an image model | an image generator with reference images and transparent background, Python + numpy + opencv + pillow (`scripts/potong-tokoh.py`) — optional |
 | Sync to voice-over | ffmpeg, **or** nothing: `scripts/vo-pauses.html` detects pauses in the browser |
 | Use video clips | MP4 (H.264) or WebM files in `assets/` — optional |
+| Edit a talking-head recording | Python 3, ffmpeg, Whisper, Pillow; Node + puppeteer for MP4 — the agent checks and suggests installs first |
+| Place objects behind the speaker | torch + torchvision (installed with Whisper); the Robust Video Matting model (GPL-3.0) downloads once through torch hub |
 | Generate images | any image MCP the agent can call — optional |
-| Build in After Effects | After Effects + the Higgsfield MCP bridge — optional |
+| Export to After Effects (JSX) | After Effects + Node (puppeteer for the automatic recorder) — optional |
+| Build directly in After Effects | After Effects + the Higgsfield MCP bridge — optional |
 
 A deliverable never needs `npm install` to be watched.
 
@@ -241,6 +254,7 @@ A deliverable never needs `npm install` to be watched.
 - **Examples are principles, not scripts** — openings and endings differ from the concept's example, signature moments are transformed, and the example's colors and shapes never carry over.
 - **Living typography** — sentence case, emphasis by order, size, or pause; word highlights and punctuation only when they add meaning.
 - **A background that never sits still** — a chosen background motion, and color changes with a visible trigger.
+- **Talking-head edits with two gates** — the plan and the full transcript come back to you for corrections before anything is built, and the first result is an HTML preview; MP4 only when you ask.
 - **Video as footage layers** — clips follow the timeline clock, so scrubbing and MP4 export stay frame-accurate.
 - **A camera that works** — breathing drift, motivated push-throughs, and in UI demos a camera that follows the important clicks.
 - **Structural anti-slide checks** — no fading sections, a persistent subject or world, at most two text levels, varied transitions with real depth.
@@ -259,17 +273,45 @@ references/
   techniques.md                  typography, camera, transitions, backgrounds, render families
   explainer.md                   explainer styles, camera recipes, VO re-timing
   kartun-panggung.md             cartoon stage explainers
+  kartun-lentur.md               cartoon characters: acting, hands, camera, transitions, sound
+  peta-satelit.md                satellite-map explainers (globe ↔ flat map, glowing regions, routes)
+  edit-talking-head.md           editing a talking-head recording
+  garis-2d.md                    line-art skin
   architecture.md                stage, camera rig, determinism, export
+  after-effects.md               exporting a web animation to After Effects (JSX)
+  ae-native-adaptation.md        refining an AE version with native features
   ae-bridge-higgsfield.md        building inside After Effects via the MCP bridge
   roadmap.md                     where the skill is heading
 assets/
   starter-opener.html            opener / promo architecture (GSAP + Three.js)
   starter-explainer*.html        one starter per explainer style
+  starter-explainer-panggung-lentur.html
+                                 cartoon stage with springy characters (default when there are characters)
+  starter-explainer-panggung-lentur-gambar.html
+                                 same engine, characters from generated part sheets (seamless bending limbs)
+  starter-explainer-panggung-raster.html
+                                 cartoon stage with generated, jointed characters + shot list
+  contoh-tokoh/                  sample character sheets and parts for the two starters above
+  starter-talking-head.html      talking-head edit: video base, captions, smooth zoom, b-roll
+  starter-garis2d.html           line-art skin
 scripts/
   snap.mjs                       verify: capture key seconds
   export-frames.mjs              export: frame-by-frame PNG → MP4
+  kanvas.mjs                     cartoon stage: contact sheets, close-ups, jump check, cues, MP4
   vo-pauses.html                 voice-over pause detection, no ffmpeg needed
-  serve.py                       no-cache dev server (optional)
+  potong-ulang.py                find flubbed takes in a raw recording and recommend cuts
+  potong-jeda.py                 cut pauses from a recording (video + audio)
+  kata-dari-transkrip.py         timed transcript → word list for captions
+  palet-dari-rekaman.py          derive caption and b-roll colors from the recording
+  pisah-subjek.py                cut the speaker out as alpha video (objects behind the speaker)
+  kepala-ekspresi.py             generated head → expressions and blinks
+  potong-tokoh.py                generated character sheets → measured, ready-to-animate parts
+  pampat-pita.py                 fix the proportions of generated character parts
+  peta-siapkan.py                download NASA satellite imagery + Natural Earth borders, build region masks
+  sfx.py                         synthesized sound effects (general + cartoon): cue list → track, ducking under the
+                                 voice, level check, lip-sync envelope
+  serve.py                       no-cache dev server with HTTP Range (optional)
+  ae/                            After Effects export: record → convert → build script (JSX)
   ae/bridge/                     After Effects bridge helpers
 docs/gallery/                    README preview images
 ```
@@ -295,6 +337,12 @@ Yes. The agent takes rhythm, energy, and motion language from it — not the pal
 </details>
 
 <details>
+<summary><b>Can it edit a video of me talking?</b></summary>
+
+Yes. Send the recording. The agent cuts the pauses, transcribes it word by word, and sends you a plan with the full transcript so you can fix any misheard words before it builds. You get an HTML preview first; MP4 when you ask. It needs Python, ffmpeg, and Whisper on your machine — the agent checks at the start and tells you what to install.
+</details>
+
+<details>
 <summary><b>Do I need photos?</b></summary>
 
 Only for photo-based styles. Use your own, a licensed stock set, or let the agent generate fictional people and props through an image MCP. Otherwise pick an illustrated or typographic style.
@@ -309,7 +357,10 @@ Yes. Clips become footage layers: trimmed, masked, graded, and animated with the
 <details>
 <summary><b>Can it build in After Effects?</b></summary>
 
-Yes, for cartoon explainers: with After Effects open and the Higgsfield MCP bridge connected, the agent builds compositions, characters, and keyframes directly in AE.
+Yes, in two ways:
+
+- **Export a finished web animation.** The agent records the page frame by frame and converts it to layers and keyframes; you run the generated JSX script in AE (File → Scripts → Run Script File). Timing matches the web version, and the layers stay editable. WebGL scenes do not carry over.
+- **Build directly in AE.** For cartoon explainers: with After Effects open and the Higgsfield MCP bridge connected, the agent builds compositions, characters, and keyframes in AE itself.
 </details>
 
 ## Contributing

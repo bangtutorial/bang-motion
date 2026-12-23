@@ -1,7 +1,8 @@
-# After Effects lewat bridge Higgsfield — membangun kartun panggung langsung di AE
+# After Effects lewat bridge Higgsfield — membangun kartun panggung tanpa JSX
 
 Dibaca bila user sudah membuka proyek After Effects dan bridge Higgsfield (MCP `ae_*`)
-tersambung, lalu meminta explainer dibangun **langsung di AE**. Angka acuan dari satu
+tersambung, lalu meminta explainer dibangun **langsung di AE** — bukan versi web yang
+di-bake (`after-effects.md`), bukan Run Script File. Angka acuan dari satu
 build explainer kartun panggung (103 dtk VO, 10 panggung, 20 karakter bersendi, 96 aset
 PNG): ±67 menit dari comp master sampai contact sheet terakhir, ±100 panggilan tool AE,
 0 kredit Higgsfield. Hukum gaya tetap dari `kartun-panggung.md`; dokumen ini hanya

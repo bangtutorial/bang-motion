@@ -2,6 +2,8 @@
 
 Untuk kartun edukasi flat berkarakter (gaya 6, **kartun panggung**: satu panggung
 per adegan, rig sendi, nol caption), baca [kartun-panggung.md](kartun-panggung.md).
+Untuk explainer yang seluruhnya berlangsung di atas peta satelit (gaya 7: wilayah menyala, jalur dan
+muatan berjalan, bola dunia ↔ peta datar), baca [peta-satelit.md](peta-satelit.md).
 Jumlah kalimat tidak menentukan jumlah shot; lebih banyak gerak kamera juga
 bukan otomatis lebih menarik. Bagian resep kolase di bawah adalah opsi, bukan
 pola wajib bagi semua explainer.
@@ -32,7 +34,8 @@ Lewati bagian yang sudah disebut user; bila ada video referensi, gaya
 diambil dari sana (ritmenya — lihat SKILL.md Hukum #3).
 
 **Gaya** (sertakan satu baris rekomendasi: sejarah → 4 atau 1; berita → 2;
-produk → 3; gerak/rute → 5; sains/edukasi berkarakter → 6; topik ringan → 1):
+produk → 3; gerak/rute → 5; sains/edukasi berkarakter → 6; geografi, perdagangan, rute antarnegara → 7;
+topik ringan → 1):
 
 | # | Gaya | Rasanya | Cocok untuk | Aset |
 |---|---|---|---|---|
@@ -42,6 +45,7 @@ produk → 3; gerak/rute → 5; sains/edukasi berkarakter → 6; topik ringan �
 | 4 | Sketsa vintage | kertas sepia, ukiran/etsa, serif klasik, anotasi karat | sejarah, biografi, penemuan | ilustrasi gaya ukiran digenerate |
 | 5 | Aksi kontinu (vektor) | dunia mengalir, satu subjek, angka di dalam dunia, ganti sudut | kecepatan, rute, transportasi, olahraga, proses | 100 % SVG digambar, tanpa generate |
 | 6 | Kartun panggung | flat cerah, satu panggung per adegan, tokoh bersendi beraksi, mesin/air/tanaman hidup, tanpa caption | edukasi sains/sosial berkarakter, proses & dampak, cerita | tubuh & dunia vektor; kepala digenerate → ekspresi lokal |
+| 7 | Peta satelit | satu peta satelit yang disusuri kamera, bola dunia ↔ peta datar, wilayah menyala bercahaya, jalur + muatan berjalan, pin berkartu | geografi, perdagangan/komoditas, rute, sejarah penjelajahan, perbandingan negara | citra NASA + batas Natural Earth (`peta-siapkan.py`); benda digenerate → latar dihapus |
 
 **Tiga hal lain dalam pertanyaan yang sama:**
 
@@ -83,7 +87,11 @@ Naskah yang sama disimpan sebagai `vo-script.md`. Jangan hanya menulis
 Explainer SELALU dimulai dari starter gayanya (folder `assets/`):
 `starter-explainer-kartun.html`, `starter-explainer-jurnalisme.html`,
 `starter-explainer-katalog.html`, `starter-explainer-sketsa.html`, atau
-`starter-explainer.html` untuk aksi kontinu. Kelimanya satu rig; yang beda
+`starter-explainer.html` untuk aksi kontinu. (Peta satelit memakai `starter-explainer-peta.html` dengan
+rig sendiri — kamera = keyframe lintang-bujur di atas peta WebGL; lihat [peta-satelit.md](peta-satelit.md).
+Kartun panggung bertokoh memakai `starter-explainer-panggung-lentur.html`, Canvas 2D dengan mesin tokohnya
+sendiri, atau `-lentur-gambar.html` bila tokohnya dari generator gambar; lihat [kartun-lentur.md](kartun-lentur.md).)
+Kelima starter di atas satu rig; yang beda
 hanya PERMUKAAN (tekstur latar, jenis aset, font, warna). Dua mode gerak:
 
 | Mode | Dunia | Gerak utama | Gaya yang memakainya |
@@ -216,7 +224,9 @@ sebagai titik nyasar. Garis putus-putus tidak bisa pakai dashoffset (akan
 
 **Peta**: citra satelit domain publik (NASA MODIS/Worldview) sebagai dasar +
 label `.tag` mono dengan garis kiri kuning + lingkaran merah + garis putus
-jalur. Lebih jujur dan lebih cepat daripada menggambar peta sendiri.
+jalur. Lebih jujur dan lebih cepat daripada menggambar peta sendiri. Bila seluruh video berlangsung di
+atas peta (kamera terbang, wilayah menyala, bola dunia), pakai gaya peta satelit —
+[peta-satelit.md](peta-satelit.md).
 
 **Grafik garis**: hitung titik dari data di JS, `path` digambar dengan
 dashoffset, area gradasi fade-in setelahnya, titik data pop stagger, label

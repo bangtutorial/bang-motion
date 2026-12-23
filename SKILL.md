@@ -1,18 +1,18 @@
 ---
 name: bang-motion
-description: Membangun motion graphic sinematik di browser (promo video, opener, intro, bumper, kinetic typography, explainer/video penjelasan bergambar 16:9 atau 9:16) memakai HTML + CSS + GSAP (+ Three.js bila perlu), dengan hasil yang bergerak seperti video sungguhan — bukan slide presentasi. Gunakan skill ini setiap kali user meminta "video promo", "opener", "intro animasi", "motion graphic", "bumper", "kinetic typography", "animasi teks sinematik", "explainer", "video penjelasan" (jurnalisme visual, kartun edukasi, kolase), atau menunjukkan referensi video promosi/explainer dan ingin dibuatkan versi web-nya — bahkan bila mereka tidak menyebut kata "motion graphic" secara eksplisit. Juga gunakan bila user mengeluh hasil animasi web "seperti PPT/presentasi" dan ingin lebih sinematik, atau ingin merender animasi web menjadi file video MP4, atau ingin explainer kartun/animasi dibangun LANGSUNG di After Effects lewat bridge/MCP Higgsfield.
+description: Membangun motion graphic sinematik di browser (promo video, opener, intro, bumper, kinetic typography, explainer/video penjelasan bergambar 16:9 atau 9:16) memakai HTML + CSS + GSAP (+ Three.js bila perlu), dengan hasil yang bergerak seperti video sungguhan — bukan slide presentasi. Gunakan skill ini setiap kali user meminta "video promo", "opener", "intro animasi", "motion graphic", "bumper", "kinetic typography", "animasi teks sinematik", "explainer", "video penjelasan" (jurnalisme visual, kartun edukasi, kolase, peta satelit/bola dunia dengan rute dan wilayah yang menyala), atau meminta video motivasi/kutipan, atau gaya "garis"/line art, atau mengirim REKAMAN ORANG BICARA (talking head) dan ingin diedit — caption per kata, judul, elemen grafis, b-roll, dan kamera yang tidak diam, atau menunjukkan referensi video promosi/explainer dan ingin dibuatkan versi web-nya — bahkan bila mereka tidak menyebut kata "motion graphic" secara eksplisit. Juga gunakan bila user mengeluh hasil animasi web "seperti PPT/presentasi" dan ingin lebih sinematik, atau ingin merender animasi web menjadi file video MP4, atau ingin versi After Effects (.aep / script jsx) dari animasi web yang sudah dibuat, atau ingin explainer kartun dibangun LANGSUNG di After Effects lewat bridge/MCP Higgsfield (tanpa JSX).
 license: MIT
 metadata:
   author: Bang Tutorial
   author_url: https://youtube.com/bangtutorial
-  version: "1.19.0"
-  updated: "2026-09-14"
+  version: "1.53.1"
+  updated: "2026-11-05"
   homepage: https://github.com/bangtutorial/bang-motion
 ---
 
 # Bang Motion — motion graphic web yang bukan PPT
 
-**v1.19.0 · by [Bang Tutorial](https://youtube.com/bangtutorial) · MIT.** Riwayat perubahan di `CHANGELOG.md`;
+**v1.53.1 · by [Bang Tutorial](https://youtube.com/bangtutorial) · MIT.** Riwayat perubahan di `CHANGELOG.md`;
 cara pasang di `README.md`.
 
 Skill ini untuk AI coding agent apa pun (format Agent Skills terbuka).
@@ -23,7 +23,7 @@ presentasi — patuhi sebelum menulis kode.
 
 Deliverable (`index.html`) hanya butuh browser modern + internet untuk CDN
 (GSAP, font). Python dan Node **opsional**, dipakai hanya untuk alat kerja:
-`scripts/serve.py` (server no-cache, cuma perlu bila memakai module lokal),
+`scripts/serve.py` (server no-cache dengan HTTP Range, perlu bila memakai module lokal atau video),
 puppeteer (snapshot/verifikasi otomatis, `scripts/export-frames.mjs` → MP4).
 Kalau user tidak punya keduanya: (1) tetap bangun satu-berkas, buka lewat
 klik dua kali; (2) verifikasi visual lewat `?debug=1` (panel scrub) dan
@@ -31,6 +31,11 @@ screenshot manual per detik kunci; (3) MP4 lewat rekam layar (OBS / rekam
 tab browser) — jelaskan bahwa hasil rekam layar bisa drop frame, dan render
 frame-by-frame butuh Node. Jangan pernah membuat deliverable yang butuh
 `npm install` untuk DITONTON.
+
+**Pengecualian: edit talking head.** Mode ini butuh Python, ffmpeg, Whisper, Pillow, dan
+Node+puppeteer. Cek semuanya di awal percakapan dan sarankan pemasangan yang belum ada — tabelnya
+di `references/edit-talking-head.md`. Mode ini juga punya dua gerbang: rancangan + transkrip
+disetujui user dulu sebelum menyusun, dan hasil pertama pratinjau HTML (MP4 hanya bila diminta).
 
 **ffmpeg juga opsional.** Cek dulu (`ffmpeg -version`); bila tidak ada:
 
@@ -92,10 +97,17 @@ hukum di bawah. Sebelum menyerahkan, cek KODE, bukan perasaan:
    Whip ke sudut lain, cut ke instrumen (peta/speedometer/profil), push-through.
 6. Explainer dimulai dari starter GAYANYA: `starter-explainer-kartun`,
    `-jurnalisme`, `-katalog`, `-sketsa` (mode kolase: kamera menyusuri aset
-   diam), `starter-explainer` (aksi kontinu: dunia mengalir), atau
-   `starter-explainer-panggung` (kartun panggung: satu panggung per adegan,
-   rig sendi, kamera hanya di dalam panggung). Yang kolase satu rig; yang
-   panggung rignya lain. BUKAN dari `assets/starter-opener.html`
+   diam), atau `starter-explainer` (aksi kontinu: dunia mengalir). Untuk
+   kartun panggung (satu panggung per adegan, kamera hanya di dalam panggung):
+   **punya tokoh → `starter-explainer-panggung-lentur`**, bawaannya (tokoh badan
+   penuh, aksi berlapis, tangan lima jari, kamera, transisi, SFX; baca
+   `references/kartun-lentur.md`); user minta tokoh dari GENERATOR GAMBAR →
+   `starter-explainer-panggung-lentur-gambar` (gerak sama, bagian tubuh dari lembar
+   GPT Image yang dipotong `scripts/potong-tokoh.py`), atau `-panggung-raster` bila
+   butuh daftar shot + depth of field + cahaya per tubuh (`cekProporsi()`); harus diekspor ke After Effects → `starter-explainer-panggung`
+   (SVG/GSAP). Atau `starter-explainer-peta`
+   (peta satelit: satu peta yang disusuri kamera, datar ↔ bola dunia). Yang
+   kolase satu rig; panggung dan peta punya rig sendiri. BUKAN dari `assets/starter-opener.html`
    (opener teks), dan bukan dari nol.
 
 7. **Miniatur adalah slide.** Kamera zoom < 1,08 sehingga rumah sebesar ibu
@@ -120,7 +132,9 @@ yang utama.
 Starter dinamai menurut kategorinya: `starter-opener.html` untuk opener, promo,
 bumper, intro, dan kinetic typography; `starter-explainer-*.html` untuk explainer,
 dengan akhiran mode/gaya (`-kartun`, `-jurnalisme`, `-katalog`, `-sketsa` = kolase;
-tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung). Kartun panggung adalah
+tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung). `starter-garis2d.html` bukan kategori
+melainkan KULIT (dunia digambar sebagai garis) yang bisa dipakai untuk opener, bumper, video
+motivasi, maupun explainer ringan — aturannya di `references/garis-2d.md`. Kartun panggung adalah
 mode explainer (gaya 6), bukan kategori sendiri: tujuannya tetap menjelaskan dengan
 VO, yang berbeda hanya cara produksinya.
 
@@ -131,7 +145,9 @@ VO, yang berbeda hanya cara produksinya.
 | Intro / outro kanal | 5–12 dtk | nama kanal + tanda tangan gerak yang sama tiap episode | alur kerja di bawah |
 | Kinetic typography / lirik | 15–60 dtk | teks adalah subjek; split per kata/huruf; ritme mengikuti audio | `techniques.md` (split + blur berarah, pan 3D per kata) |
 | Title / lower third / bumper segmen | 2–6 dtk | elemen kecil di atas footage, masuk-keluar bersih, latar transparan | `techniques.md` |
-| Explainer / video penjelasan | 30–90 dtk | fakta bersumber, entitas tampil, sudut pandang berganti, lima gaya | `references/explainer.md` + starter per gaya |
+| Explainer / video penjelasan | 30–90 dtk | fakta bersumber, entitas tampil, sudut pandang berganti, tujuh gaya termasuk peta satelit | `references/explainer.md` (+ `references/peta-satelit.md`) + starter per gaya |
+| Video motivasi / kutipan | 20–60 dtk | satu kalimat per shot, banyak ruang kosong, BENDA YANG DIBICARAKAN kalimat itu (bukan kotak/lingkaran), satu bagian beraksen | `references/garis-2d.md` (kulit yang paling sering dipakai) + `opener-konsep.md` |
+| Edit talking head | 20 dtk–3 mnt | rekaman orang bicara jadi lapisan dasar: jeda dan salah ucap dipotong hanya bila user setuju, caption per kata, zoom halus sepanjang kalimat yang ditekankan, b-roll satu sampai banyak kalimat utuh (motion graphic, teks saja, foto, footage, bukti sumber, foto beranimasi), objek di belakang orang, sisipan motion graphic di atas rekaman | `references/edit-talking-head.md` + `assets/starter-talking-head.html` |
 
 ## Explainer dan karakter: baca sebelum menentukan shot
 
@@ -139,9 +155,13 @@ Untuk explainer kartun edukasi flat berkarakter (gaya keenam, **kartun
 panggung**), atau revisi yang terasa seperti slideshow/miniatur, baca
 `references/kartun-panggung.md`: satu panggung per adegan, zoom 1,08–1,95,
 kontinu di dalam panggung dan cut/geser 96 px di antaranya, rig sendi dengan
-transform manual, nol caption, palet flat cerah. Bedakan kalimat, beat visual,
-framing, dan pergantian panggung. Untuk membangunnya langsung di After Effects, baca
-`references/ae-bridge-higgsfield.md`. Pedoman khusus explainer ini memperjelas
+transform manual, nol caption, palet flat cerah. **Bila ada tokohnya, baca juga
+`references/kartun-lentur.md`** dan mulai dari `starter-explainer-panggung-lentur.html`:
+gerak berlapis (mata → kepala → badan → rambut), ancang-ancang, tangan dan bahu yang
+alami, kamera yang punya alasan, transisi yang dibawa benda, dan SFX yang ditulis dari
+konstanta waktu yang sama. Jangan menulis rig tokoh dari nol. Bedakan kalimat, beat visual,
+framing, dan pergantian panggung. Untuk adaptasi yang mengeksplorasi AE, baca juga
+`references/ae-native-adaptation.md` termasuk pola satu timeline, preview ringan, tangent spatial, dan revisi file di tempat. Pedoman khusus explainer ini memperjelas
 aturan opener di bawah; contoh font, jumlah scene, dan efek bukan resep universal.
 
 ## Hukum #1 — Ini video, bukan slide
@@ -328,7 +348,7 @@ bagian 1 dan 1b. Ringkasnya:
 
 0. **Kenali jenisnya** (tabel "Jenis pekerjaan"). Explainer → buka
    `references/explainer.md` dan ikuti "Langkah nol" di sana: SATU
-   pertanyaan berisi gaya (lima pilihan + rekomendasi), rasio, durasi,
+   pertanyaan berisi gaya (tujuh pilihan + rekomendasi), rasio, durasi,
    suara, plus pagar durasi. Jenis lain → lanjut; tanya hanya hal yang
    benar-benar tidak bisa diturunkan dari brief (rasio, durasi, ada
    musik/VO atau tidak), dalam satu pertanyaan.
@@ -353,7 +373,10 @@ bagian 1 dan 1b. Ringkasnya:
    kolase: kamera into/settle/look/home di atas cutout/foto, say/unsay per
    kata, draw anotasi, push-through antar adegan) atau
    `starter-explainer.html` (aksi kontinu: dunia mengalir, hero, objek
-   dunia, view peta, whip). Semua sudah autoplay + loop tanpa player. Struktur multi-file dan
+   dunia, view peta, whip), atau `starter-explainer-panggung-lentur.html` (kartun
+   bertokoh: ganti seluruh bagian 7, pakai ulang sisanya; `-lentur-gambar` bila tokohnya dari generator gambar), atau
+   `starter-explainer-peta.html` (peta satelit;
+   datanya dari `scripts/peta-siapkan.py`). Semua sudah autoplay + loop tanpa player. Struktur multi-file dan
    penjelasan tiap keputusan ada di `references/architecture.md`.
 4. **Bangun adegan satu per satu** dengan resep di
    `references/techniques.md` (split per huruf + motion blur berarah,
@@ -463,12 +486,42 @@ bagian 1 dan 1b. Ringkasnya:
       file peluncur (`.cmd`/`.bat`)
 - [ ] Explainer kolase: kamera punya koreografi (close-up → meluncur → zoom
       out), bukan hanya elemen in/out — lihat explainer.md "Kamera explainer".
+      Zoom ke elemen memakai zoom titik-tetap berskala logaritmik (`cam()` panggung /
+      `shotZoom()`), bukan tween x/y + skala linear terpisah yang terasa "geser dulu baru
+      zoom"; gerak linear hanya untuk pindah subjek.
       Kartun panggung: tidak ada frame dengan zoom < 1,08; kamera hanya
       bergerak di dalam panggung; antar panggung cut atau geser 96/72 px
+- [ ] Kartun bertokoh (starter lentur): cerita demo sudah diganti seluruhnya; tangan tiap pose DAN frame
+      di tengah pergantian pose diperiksa dari dekat (`kanvas.mjs dekat`): lima jari, siku luar-bawah,
+      pergelangan tidak patah, bahu tidak turun; badan penuh saat diam: lengan + tangan lebih pendek dari kaki,
+      tidak ada bulatan di bahu, jempol di sisi badan; wajah tidak tertutup tangan/partikel saat ekspresinya
+      penting; kaki yang menapak diam di tanah; mata mendahului kepala; ada jeda 0,3–0,6 dtk sesudah
+      kejadian besar; `kanvas.mjs lompatan` hanya menyisakan benturan yang disengaja; VO tetap
+      terbaca Whisper setelah dicampur SFX (`kartun-lentur.md`)
+- [ ] Tokoh gambar: tiap lembar diperiksa sebelum dipotong (lima jari, jempol di kiri, muka polos), `periksa.jpg` dibuka,
+      dan `bahu`, `siku`, `tangan` kedua sisi dipotret untuk SETIAP tokoh baru; user menyetujui rupa tokoh dan biayanya dulu
+- [ ] Kartun panggung dengan tokoh (terutama raster bersendi): `cekProporsi()` "ok" untuk
+      semua tokoh (`kartun-panggung.md` Hukum 8: kaki .33–.42 dewasa/.28–.40 anak, pergelangan
+      −.04…+.06 tinggi dari selangkangan, lengan atas:bawah .85–1.25, sepatu .38–.52 lebar
+      kepala); siku tidak pernah berayun melewati lurus; tidak ada potongan menonjol lewat
+      sendinya; siku bertutup cakram; cahaya satu gradasi per TUBUH (bukan per potongan)
+- [ ] Kartun panggung: latar diterangi cahaya yang sama dengan tokoh — `stageLight()` di atas
+      dinding/langit/tanah + `lightObj()` per benda (bentuk satu benda dikelompokkan dalam satu
+      `<g>`; lampu/matahari/layar tidak diterangi); sisi terang tokoh dan benda menghadap sumber
+      cahaya yang TERLIHAT di panggung; cahaya lembut di dalam siluet dengan blur KECIL (`SOFT`, tidak
+      berkabut/"efek mimpi"), benda latar tanpa bayangan dalam; pratinjau tetap ±60 fps (`inView` culling)
+- [ ] Kartun panggung varian grammar shot (`kartun-panggung.md` "Varian: grammar shot"): ≥⅓ shot tanpa
+      wajah (insert benda, tangan saja, kartu angka satu pill + satu angka); DoF 4 lapis
+      (`layerize`, blur + redup per shot); framing DITAHAN satu kalimat; di satu tempat framing berganti
+      lewat gerak kamera 0,5–0,9 dtk + rack focus (`shot(..., {mv, dofT})`), cut hanya saat kalimat DAN
+      subjek berganti — ≤1 cut per 2,5 dtk di hook, ≤1 per 4 dtk di isi (cut tiap 1,5 dtk = "pusing");
+      efek transisi hanya di SEBAGIAN perpindahan (`tr:'whip'` pindah tempat di satu panggung, `wipe()` ident/
+      bagian, sisanya cut); wujud kartu angka milik channel sendiri, tidak menyalin bentuk/warna acuan
 - [ ] Kartun panggung: sendi diputar lewat proxy transform manual (tidak ada
       `transformOrigin`/`rotation` GSAP pada sendi, tidak ada tween `x/y`
       pada grup ber-`translate`); tiap panggung ≥10 benda bergerak; nol
-      caption; kepala raster punya varian kedip + ekspresi
+      caption; kepala raster punya varian kedip + ekspresi; di close-up dagu menumpuk ke leher
+      (sendi kepala -142), rambut menutup ubun-ubun, lengan di sisi badan (bahu ±63)
 - [ ] Build lewat bridge AE: CAM di-nol-kan sebelum parenting, semua layer dunia
       ber-parent ke CAM, layer dibuat belakang → depan, keyframe bagian tubuh
       dalam ruang induk, contact sheet tiap panggung + master sudah dilihat,
@@ -480,9 +533,53 @@ bagian 1 dan 1b. Ringkasnya:
 - [ ] Explainer: gaya, rasio, durasi, dan suara sudah ditanya dalam SATU
       pertanyaan (kecuali yang sudah disebut user) sebelum menulis kode;
       durasi mengikuti brief/VO; jumlah adegan mengikuti konteks, bukan durasi ÷ 6
+- [ ] Talking head: sisipan motion graphic di atas rekaman (opsional) — letak dari frame, satu per gagasan,
+      keadaannya berubah mengikuti kata, gaya dirancang untuk proyek ini.
+- [ ] Talking head: judul/label bergaya beda dari subtitle, kapitalisasi judul sesuai kaidah bahasa,
+      tampil ≥ 1,5–2 dtk sebelum adegan berganti; portrait: semua teks di atas 75 % tinggi frame.
+- [ ] Talking head: efek suara (bila dipakai) mengikuti kejadian visual, ±8–12 dB di bawah suara orang,
+      disintesis `scripts/sfx.py`, diputar sinkron di pratinjau.
+- [ ] Talking head: jeda tidak dipotong otomatis — ditawarkan di rancangan; jeda yang disengaja dibiarkan.
+- [ ] Talking head: seluruh transkrip mentah dibaca untuk mencari bagian yang tidak nyambung
+      (`potong-ulang.py` menyiapkan transkripnya); rekomendasi dikirim di rancangan, rekaman yang runtut
+      menghasilkan nol rekomendasi; hanya yang dipilih user yang dipotong.
+- [ ] Talking head: alat dicek di awal; rancangan + transkrip disetujui user sebelum menyusun;
+      diserahkan sebagai HTML (MP4 hanya bila diminta); caption tanpa kotak latar kecuali diminta.
+- [ ] Talking head: posisi caption dan jenis b-roll dipilih dari frame dan makna kalimat, bukan
+      satu pola untuk semua; panjang dan jumlah b-roll ditentukan isi (satu sampai banyak kalimat
+      utuh per rentang), bukan kuota; foto beranimasi hanya bila ada pembuat gambar.
+- [ ] Talking head: zoom halus (ease in-out 0,4–0,6 dtk) di awal kalimat yang ditekankan, lalu diam
+      sepanjang kalimat; snapshot/export lewat `file://` atau `scripts/serve.py` (Range) supaya video
+      benar-benar ter-seek.
+- [ ] Talking head: caption sans standar berwarna putih (satu bayangan rapat bila di atas area terang);
+      portrait tanpa teks di samping kepala kecuali di-reframe; light leak memenuhi frame dengan
+      potongan di puncaknya; foto beranimasi dirakit dari objek terpisah yang dianimasikan.
+- [ ] Talking head: caption tanpa glow, stroke, bayangan berlapis, atau blur (kecuali user minta); kamera panel b-roll hidup; landscape
+      memakai teks penekanan di samping kepala bila ada dinding kosong.
+- [ ] Talking head: versi pertama padat (teks penekanan 6–10/menit, objek belakang 3–5/menit bawaan
+      bila kamera diam, caption tiga bentuk); tidak bolak-balik wajah/b-roll (b-roll ≥ 4 dtk, jarak
+      ≥ 3 dtk); light leak hanya di pergantian bagian; aksen tidak serona dinding; server pratinjau
+      dijalankan tanpa diminta.
+- [ ] Talking head: objek di belakang orang hanya bila kamera diam, bersinggungan dengan siluet,
+      tidak terlihat sebelum detik masuknya, hemat (2–4 momen per menit).
+- [ ] Talking head: gaya render b-roll dipilih dari menu tema (flat, clay, glossy, isometrik,
+      jurnalisme, katalog, kartun, sketsa, garis) — bukan garis sebagai bawaan.
+- [ ] Talking head: warna dari brand / `palet-dari-rekaman.py` / topik beralasan — bukan palet
+      kebiasaan; caption dan panel satu rona aksen.
+- [ ] Talking head: terang panel b-roll sepadan dengan terang rekaman, dan tidak ada label sudut,
+      penomoran bab, garis pembingkai, baris kaki, atau judul panel — grafiknya sendiri yang jadi judul.
+- [ ] Garis 2D: tiap benda bisa DISEBUT NAMANYA tanpa membaca teks (bukan kotak/lingkaran/batang);
+      benda berganti tiap kalimat; hanya satu bagian beraksen; warna dari token, bukan ditulis di
+      path; benda mengisi frame; teks pendek rata tengah (bukan paragraf); pantulan/sorot ikut
+      bendanya; suasana tipis saja (partikel, satu titik cahaya) — bukan hiasan.
 - [ ] Rasio default 16:9 / mengikuti layar; 9:16 hanya bila diminta. Tanpa
       subtitle/caption kecuali diminta. Tata letak referensi (panel, subtitle)
       tidak disalin — hanya prinsipnya
+- [ ] Explainer peta satelit: satu peta yang disusuri kamera (bola untuk skala dunia, datar untuk
+      regional, morf saat zoom); wilayah menyala tepat di katanya; jalur laut lewat laut, busur dagang
+      untuk arus, muatan menghadap arah gerak; kartu pin tidak saling tutup atau terpotong tepi; data
+      dari `peta-siapkan.py` dengan izin unduh dan kredit "NASA Blue Marble, Natural Earth" di layar
+      (`references/peta-satelit.md`)
 - [ ] Explainer topik aksi/kecepatan: satu subjek hadir dari awal sampai
       akhir, latar terus mengalir, angka hidup di dalam dunia (subjek
       melintas di depannya) — lihat explainer.md "Gaya kelima: aksi kontinu"
@@ -511,10 +608,29 @@ ngefek" (pakai server `Cache-Control: no-store`); objek 3D pipih diputar
 penuh di sumbu Y → jadi sebatang garis (goyangkan, jangan putar penuh);
 kotak filter SVG default memotong ekor blur (lebarkan `x/y/width/height`).
 
-## After Effects — langsung lewat bridge Higgsfield
+## Versi After Effects — bila diminta
 
-Bila After Effects sudah terbuka, MCP bridge `ae_*` Higgsfield tersambung, dan user
-meminta animasi/explainer dibangun di AE, bangun langsung lewat perintah bridge. Baca
+Bila user minta "versi After Effects / .aep / jsx-nya", jangan menerjemahkan tween GSAP:
+animasinya dapat dihitung per frame oleh kode. Untuk replika yang setia, gunakan **bake**: rekam halaman
+frame per frame lewat `OPENER.seek` (`scripts/ae/record.mjs`), konversi ke data
+(`scripts/ae/convert.js`), lalu `scripts/ae/ae_build.jsx` membangun comp, layer, dan
+keyframe di AE — timing identik dengan versi web, audio di detik 0. Baca
+`references/after-effects.md` dulu: di sana pemetaan yang terbukti, dua belas jebakan yang
+sudah memakan korban (parenting mengompensasi transform → `setParentWithJump`; keyframe
+penahan jangan dibuang; koordinat >15.000 px tidak dirender; file data harus ASCII; font
+web tidak terpasang → susun ulang kata di AE), dan aturan desain agar proyek baru mudah
+dibawa ke AE (dekorasi sebagai SVG, gradient ≤ 2 stop, tanpa WebGL). Katakan di awal apa
+yang dikompromikan dan bahwa build memakan beberapa menit.
+
+Untuk permintaan peningkatan kualitas AE, gunakan data waktu/gerak sebagai
+acuan dan pilih representasi native per elemen; lihat `references/ae-native-adaptation.md`.
+Jangan membatasi hasil pada bentuk mentah HTML, dan jangan mengklaim host-tested
+ketika hanya syntax/data/preview lokal yang diperiksa.
+
+### Jalur ketiga: langsung di AE lewat bridge Higgsfield (tanpa JSX)
+
+Bila AE sudah terbuka, MCP bridge `ae_*` tersambung, dan user meminta dibangun
+langsung (atau melarang Run Script), **jangan bake dan jangan menulis jsx**. Baca
 `references/ae-bridge-higgsfield.md`: kerangka comp lewat satu Lottie kecil, null
 `CAM` per panggung (anchor & position di-nol-kan SEBELUM parenting), ilustrasi
 dari SVG-kode → PNG 2× (`scripts/ae/bridge/aset-svg.py` + `svg2png.cjs`), karakter
@@ -528,24 +644,49 @@ dan buat layer dari belakang ke depan. Build 10 panggung ≈ 1 jam, 0 kredit.
 
 | Berkas | Kapan dibaca |
 |---|---|
-| `references/kartun-panggung.md` | KARTUN PANGGUNG: satu panggung per adegan, kamera ≥1,08, cut/geser 96 px, rig sendi + transform manual, kepala raster + ekspresi lokal, nol caption, palet flat |
-| `assets/starter-explainer-panggung.html` | EXPLAINER kartun panggung: sistem panggung + kamera per panggung, `J()` sendi, `character()` (kepala vektor atau raster), whoosh 96 px, contoh dua panggung |
-| `scripts/kepala-ekspresi.py` | kepala hasil generate → varian senang/cemas/kaget + kedip, dibuat lokal (deteksi pupil & mulut) |
-| `references/ae-bridge-higgsfield.md` | BRIDGE: membangun kartun panggung langsung di AE lewat MCP Higgsfield — batas bridge, jebakan (null 960,540; parent ke CAM berkeyframe; reorder rusak), arsitektur CAM per panggung, rig native, relay contact sheet, penyerahan |
+| `references/kartun-panggung.md` | KARTUN PANGGUNG: satu panggung per adegan, kamera ≥1,08, cut/geser 96 px, rig sendi + transform manual, kepala raster + ekspresi lokal, nol caption, palet flat; varian tokoh raster bersendi (part generate, wajah kode, batas siku, tutup sendi, cahaya per tubuh); **Hukum 8 cek proporsi** (`cekProporsi()`, rentang angka); **varian grammar shot + DoF + ritme** (insert/tangan/kartu, 4 lapis blur, tahan framing, gerak + rack focus alih-alih cut) |
+| `references/kartun-lentur.md` | KARTUN BERTOKOH: penyebab kaku dan obatnya, `tokoh()` + aksi siap pakai, tangan/lengan/bahu/kaki, makhluk kecil, kamera (`ikuti`, `guncang`, `tukik`), transisi yang dibawa benda, VO → waktu → gambar → SFX, cara memeriksa, kegagalan umum, **tokoh gambar** (prompt lembar, potong, setel, batas) |
+| `assets/starter-explainer-panggung-lentur.html` | EXPLAINER kartun panggung **bawaan untuk yang bertokoh**: Canvas 2D satu berkas tanpa pustaka; mesin pegas, `tokoh()` (6 model rambut, 3 bawahan, proporsi bebas), `sutradara()` (±25 aksi berlapis), tangan lima jari 7 pose, jalan/lompat/mengambang, `makhluk()`, `kamera()`, `tembus()`/`tutup()`, daftar bunyi `CUE`; demo 19 dtk (balon lepas → masuk ke dalam balon → kembali) |
+| `assets/starter-explainer-panggung-lentur-gambar.html` | Mesin dan cerita demo yang sama dengan tokoh dari GENERATOR GAMBAR: gambar lengan/kaki diiris dan dilengkungkan mengikuti gerak (tanpa sambungan sendi), 7 bentuk tangan + sisi telapak, wajah kode; memuat `contoh-tokoh/lentur/tokoh-gambar.js` |
+| `assets/starter-explainer-panggung.html` | EXPLAINER kartun panggung versi SVG/GSAP (untuk ekspor After Effects): sistem panggung + kamera per panggung, `J()` sendi, `character()` (kepala vektor atau raster), whoosh 96 px, contoh dua panggung |
+| `assets/starter-explainer-panggung-raster.html` | EXPLAINER kartun panggung dengan TOKOH RASTER BERSENDI (part hasil generate): `puppet()` raster + IK, wajah kode (ekspresi di-ease, kedip, lirikan), cahaya satu gradasi + rim per TUBUH, cahaya latar yang sama (`stageLight` + `lightObj` per benda), tutup siku `RIG.cap`, batas siku `waveO`/`bend`, `cekProporsi()` + `?proporsi=1`, ambient `AMB(t)` murni; **`shot()` daftar shot (tahan → gerak `mv` → tahan, DoF/vignette di-ramp `dofT`, transisi `tr:'whip'` dengan blur gerak), `wipe()` panel miring, 4 lapis depth `layerize()`, `kartu()` kartu angka label harga yang berayun**; demo satu panggung 4 shot / 2 cut (melambai, ayunan kamera ke papan, wipe, jalan, panik, kartu) |
+| `assets/contoh-tokoh/you/` | part contoh tokoh "you" (kepala polos, badan, lengan, 5 tangan, paha/betis terpampat, sepatu) untuk starter raster |
+| `assets/contoh-tokoh/lentur/` | contoh tokoh gambar: 3 lembar per tokoh (juga acuan susunan dan pose untuk lembar baru), `tokoh.json`, `tokoh-gambar.js` hasil potongnya. **`tokoh-gambar.js` ±1 MB base64: jangan dibaca** |
+| `scripts/potong-tokoh.py` | lembar tokoh berlatar transparan → bagian terukur + `ukur`/`gaya` siap pakai (`tokoh-gambar.js`) + `periksa.jpg`; `tanam` menggabungkannya ke satu HTML (butuh numpy, opencv-python, pillow) |
+| `scripts/pampat-pita.py` | proporsi part raster: `profil` lebar per baris, `pampat` pita tengah (+ posisi baru titik sendi), `potong --bulat` tonjolan di bawah sendi, `tutup` warna+lebar untuk tutup siku |
+| `scripts/kepala-ekspresi.py` | kepala hasil generate → varian senang/cemas/kaget + kedip, dibuat lokal (deteksi pupil & mulut). Untuk tokoh raster bersendi pakai wajah kode di starter raster (lebih natural); skrip ini tidak mendeteksi mulut berwarna (bukan hitam) |
+| `references/ae-native-adaptation.md` | adaptasi/pemolesan AE yang mengeksplorasi kemampuan native |
+| `references/after-effects.md` | bila user minta versi After Effects: alur bake, pemetaan, jebakan, aturan desain agar portabel |
+| `references/ae-bridge-higgsfield.md` | BRIDGE: membangun kartun panggung langsung di AE lewat MCP Higgsfield tanpa JSX — batas bridge, jebakan (null 960,540; parent ke CAM berkeyframe; reorder rusak), arsitektur CAM per panggung, rig native, relay contact sheet, penyerahan |
 | `scripts/ae/bridge/aset-svg.py`, `svg2png.cjs`, `rig-tokoh.py` | BRIDGE: aset ilustrasi dari kode → SVG + manifest → PNG 2× (puppeteer); generator ±90 op `ae_batch` untuk satu karakter bersendi |
+| `scripts/ae/record.mjs`, `convert.js`, `ae_build.jsx` | EKSPOR AE: rekam headless (puppeteer) → data → build di AE; `server.js` + `sampler.js` jalur manual tanpa puppeteer |
 | `references/anti-ppt.md` | sebelum mendesain adegan |
 | `references/opener-konsep.md` | OPENER/PROMO sebelum rundown: tiga kandidat konsep, menu 19 konsep (termasuk estafet benda, pamer sistem brand, klaim → cara → hasil, ekosistem UI hidup, pop flat berfoto, menembus bentuk bergradien, dan tur produk berselang klaim, semuanya diturunkan dari layanan/aset/produk brand), panduan layout-warna-ritme, panduan animasi UI untuk app/SaaS, panduan foto dalam opener (input user / generate via MCP), menu fitur, pembuka, penutup, transisi tanpa cut yang dibawa objek, sidik jari struktur — mencegah kerangka template |
+| `references/edit-talking-head.md` | bila user mengirim REKAMAN ORANG BICARA untuk diedit: urutan kerja (periksa sumber → potong jeda → transkrip → peta ketukan → susun), bahasa edit berangka, zoom halus di awal kalimat yang ditekankan, jendela b-roll dipatok ke batas kalimat, caption mati selama b-roll, terang panel disamakan dengan rekaman, apa yang membuat panel terasa seperti slide, b-roll bukti dari tangkapan layar sumber, export beserta audio, dan batas yang disebutkan ke user |
+| `assets/starter-talking-head.html` | MODE edit talking head: video dasar terikat timeline (`clip()`), `zoomHalus()`/`setZoom()`, `caption()` per kata dua tingkat yang melewati rentang b-roll, `broll()` penuh layar, `tanda()`/`chip()`/`garis()` — dua kelompok token `:root`: palet caption dan palet panel b-roll |
+| `scripts/potong-ulang.py` | rekaman mentah → transkrip BERNOMOR per potongan ucapan (tidak melebur pengulangan) untuk DIBACA AI mencari bagian yang tidak nyambung, plus petunjuk mekanis; `--rentang` menulis `buang.json` dari pilihan user |
+| `scripts/potong-jeda.py` | memotong jeda panjang pada video DAN audio sekaligus (ffmpeg silencedetect + concat), plus rentang salah ucap yang disetujui (`--buang buang.json`) → sumber hasil potong; dijalankan SEBELUM grafis |
+| `scripts/kata-dari-transkrip.py` | transkrip berwaktu (JSON Whisper / SRT) → daftar `WORDS` per kata + titik awal frasa |
+| `scripts/pisah-subjek.py` | rentang rekaman → potongan orang ber-alpha (WebM VP9) lewat RVM (GPL-3.0, dipasang user via torch hub) untuk OBJEK DI BELAKANG ORANG; dengan pemanasan dan pratinjau tepi |
+| `scripts/palet-dari-rekaman.py` | video user → terang ruangan, netral latar, dan aksen dari benda di frame (kulit dikecualikan) → potongan `:root` untuk caption + panel; menolak mengusulkan aksen bila rekaman tidak punya warna menonjol |
+| `references/garis-2d.md` | KULIT GARIS 2D (line art): BENTUK = BENDA YANG DIBICARAKAN (uji satu kata benda), cara menggambar benda (kontur + garis dalam + bagian penanda), warna sebagai token bukan hardcode, satu kalimat satu panggung, gerak dari garis yang digambar/sendi/isi naik/penanda meluncur, jebakan |
+| `assets/starter-garis2d.html` | KULIT garis 2D: SVG + GSAP, `obyek()`/`garis()`/`lingkaran()`/`sendi()`/`terisi()`/`meluncur()`/`gambar()` + suasana `partikel()`/`permukaan()`/`pijar()`/`sorot()`/`pantulan()`/`gema()`/`balik()`, teks pendek rata tengah, rig kamera 2D + panggung & cut, warna token `:root` |
 | `references/explainer.md` | bila yang diminta explainer/video penjelasan (kartun+VO, jurnalisme visual foto, katalog putih, sketsa vintage, atau aksi kontinu; default 16:9, 9:16 hanya bila diminta) |
 | `references/architecture.md` | saat scaffold / butuh alasan di balik struktur |
 | `references/techniques.md` | saat membangun adegan & efek (termasuk ukuran shot §3b, grainy gradient §7d, menu gaya render objek §7e, dan video sebagai layer footage §9b) |
 | `references/roadmap.md` | saat mengembangkan skill ini lebih lanjut |
 | `assets/starter-opener.html` | titik awal OPENER/promo — arsitektur + perkakas (8 pintu teks, transisi opsional); SENGAJA tanpa urutan adegan contoh, kerangka dari `opener-konsep.md` |
 | `assets/starter-explainer.html` | EXPLAINER gaya aksi kontinu (vektor): mode aliran (strip + hero + objek dunia) + view peta + whip + contoh mode kolase |
+| `references/peta-satelit.md` | EXPLAINER PETA SATELIT: sumber & ketajaman citra, mesin datar ↔ bola dunia, kamera lintang-bujur, sorotan wilayah bercahaya, jalur laut/busur dagang + muatan, pin berkartu, nada satelit/sepia/redup, komposisi 9:16, jebakan |
+| `assets/starter-explainer-peta.html` | EXPLAINER peta satelit: peta WebGL2 (jaring lintang-bujur, morf datar ↔ bola, tekstur berlapis), `sorot()`, `jalurLaut()`/`busur()`, `pin()`/`area()`/`muatan()`, `KAMERA`, `NADA` |
+| `scripts/peta-siapkan.py` | unduh citra NASA Blue Marble (GIBS) + batas Natural Earth → topeng indeks wilayah → `aset/tekstur.js` (base64, supaya jalan lewat `file://`); `--rencana` untuk melihat unduhan dulu |
 | `assets/starter-explainer-kartun.html` | EXPLAINER kartun kolase: kertas krem + grain + noda, cutout ilustrasi, Bricolage + Caveat, pill warna |
 | `assets/starter-explainer-jurnalisme.html` | EXPLAINER jurnalisme visual: hitam + grain, foto asli + tag sumber, Barlow Condensed + Plex Mono, highlighter kuning/merah, anotasi putus |
 | `assets/starter-explainer-katalog.html` | EXPLAINER katalog putih: grid samar, cutout foto, Archivo Black + Caveat + Inter, highlighter kuning |
 | `assets/starter-explainer-sketsa.html` | EXPLAINER sketsa vintage: kertas sepia (tekstur CSS), cutout ukiran multiply, Playfair + Garamond + Cinzel, karat & emas |
-| `scripts/serve.py` | dev server no-cache (opsional, butuh Python; hanya bila memakai module lokal) |
+| `scripts/sfx.py` | efek suara yang disintesis sendiri, 12 umum (whoosh, bakar, pop, hantam, tik, glitch, dll.) + 26 kartun (siul, pegas, karet, mendarat, langkah, kaca, teguk, sirene, air, angin, burung, dll.) atau `berkas` rekaman sendiri: daftar cue `sfx.json` → trek `sfx.wav` untuk pratinjau, atau dicampur dengan audio rekaman untuk MP4; `--redam` menurunkan SFX selama VO; `gema` ruang; `ukur` membandingkan kerasnya dengan suara orang; `amplop` VO → gerak mulut (butuh numpy) |
+| `scripts/serve.py` | dev server no-cache dengan HTTP Range (opsional, butuh Python) — bila memakai module lokal, atau untuk menyajikan proyek berisi video (tanpa Range, seek video gagal) |
+| `scripts/kanvas.mjs` | VERIFIKASI & EXPORT starter Canvas (kartun lentur): `lembar` kontak, `dekat` potret 3× tangan/wajah/bahu/siku/pinggul/kaki, `lompatan` cari sentakan antar-frame, `cue` → sfx.json, `mp4` render paralel (opsional, butuh Node + puppeteer; mp4 butuh ffmpeg) |
 | `scripts/snap.mjs` | VERIFIKASI: potret detik kunci → lembar kontak (opsional, butuh Node + puppeteer) |
 | `scripts/vo-pauses.html` | deteksi jeda VO di browser (pengganti ffmpeg silencedetect, tanpa instal) |
 | `scripts/export-frames.mjs` | EXPORT: render semua frame → MP4, hanya bila diminta (opsional, butuh Node + puppeteer + ffmpeg) |

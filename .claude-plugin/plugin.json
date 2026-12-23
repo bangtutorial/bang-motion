@@ -1,8 +1,8 @@
 {
   "name": "bang-motion",
   "displayName": "Bang Motion",
-  "version": "1.19.0",
-  "description": "Build motion graphics in the browser — product openers and promos, bumpers and idents, channel intros, kinetic typography, lower thirds, and five explainer styles — that move like video instead of reading like a slide deck. Output is a single index.html that autoplays and loops.",
+  "version": "1.53.1",
+  "description": "Build motion graphics in the browser — product openers and promos, bumpers and idents, channel intros, kinetic typography, lower thirds, five explainer styles, line-art videos, and talking-head edits — that move like video instead of reading like a slide deck. Output is a single index.html that autoplays and loops.",
   "author": {
     "name": "Bang Tutorial",
     "url": "https://youtube.com/bangtutorial"

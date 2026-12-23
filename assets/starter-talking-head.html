@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="id">
+<!-- Made with the Bang Motion skill v1.22.0 by Bang Tutorial (https://youtube.com/bangtutorial) - MIT - https://github.com/bangtutorial/bang-motion -->
+<head>
+<meta charset="utf-8">
+<title>Bang Motion — Starter Edit Talking Head</title>
+<!--
+  MODE: EDIT TALKING HEAD (references/edit-talking-head.md)
+  Rekaman orang bicara jadi LAPISAN DASAR, lalu dihidupkan dengan grafis. Yang dikerjakan di sini
+  hanya lapisan visual; pemotongan jeda dan audio diurus ffmpeg SEBELUM masuk sini
+  (lihat dokumen: sumber yang dipakai adalah hasil potong, bukan rekaman mentah).
+    - Video dasar terikat timeline lewat clip() — scrub, snapshot, dan export tetap presisi.
+    - KEPADATAN: versi pertama sudah padat — teks penekanan 6–10/menit, objek di belakang orang
+      3–5/menit (bawaan bila kamera diam), caption tiga bentuk, b-roll ≥ 4 dtk dengan jarak ≥ 3 dtk
+      (tidak bolak-balik wajah/b-roll), light leak 1–3/menit hanya di pergantian bagian.
+    - PENEKANAN = ZOOM HALUS di awal kalimat: ease in-out 0,4–0,6 dtk lalu DIAM sepanjang kalimat.
+      Tanpa napas/goyang dan tanpa zoom merayap pada lapisan video. Cut zoom hanya bila user minta.
+    - GRAFIS YANG AKAN MENUTUPI WAJAH DIJADIKAN B-ROLL, bukan ditempel di atas rekaman. Sepanjang
+      video harus ada beberapa bagian yang TIDAK menampilkan wajah.
+    - JENDELA B-ROLL DIPATOK KE BATAS KALIMAT — jangan mulai/berhenti di tengah kalimat.
+      Gerak terakhirnya berhenti ≈ 0,4 dtk sebelum potongan, keadaan akhir ditahan (waktu mencerna).
+    - CAPTION MATI SELAMA B-ROLL supaya grafiknya tidak tertutup; beri label pendek di dalam panel.
+    - ALUR: cek alat -> rancangan + transkrip dikirim ke user dan DISETUJUI -> baru susun HTML ini.
+      Serahkan sebagai pratinjau HTML; render MP4 hanya bila user meminta.
+    - CAPTION TANPA KOTAK/PIL LATAR, TANPA GLOW, TANPA STROKE/OUTLINE, TANPA BLUR kecuali user minta;
+      keterbacaan dari warna yang kontras dengan area di bawahnya + posisi di area tenang.
+      Caption dan teks penekanan SATU GAYA.
+    - TANPA label sudut, penomoran ("01", "STEP 1", nama bab), garis pembingkai, baris kaki, atau
+      judul panel — semuanya rasa presentasi, bukan editing. Grafiknya sendiri yang jadi judul.
+    - TERANG PANEL DISAMAKAN DENGAN TERANG REKAMAN supaya potongannya tidak berkedip; palet panel
+      dipisah dari palet caption, dan aksen hanya untuk bagian yang sedang dibicarakan.
+    - BUKA DENGAN WAJAH (1–2 kalimat) supaya penonton tahu siapa yang bicara; jangan mulai dari b-roll.
+    - KLAIM BERANGKA: kalau sumbernya bisa didapat, tampilkan tangkapan layar halamannya sebagai
+      b-roll bukti — isinya ikut terlihat, bukan judulnya saja, dan diberi label sumber.
+    - CAPTION DUA TINGKAT: kata biasa kecil, KATA KUNCI besar. Muncul per kata mengikuti waktu
+      ucapan (dari transkrip), bukan per kalimat. GAYA CAPTION DIPILIH PER PROYEK — font, ukuran,
+      dan cara menonjolkan kata kunci (menu di dokumen: blok, jenis huruf, warna, ukuran) mengikuti temanya;
+      jangan memakai satu gaya yang sama untuk semua video.
+    - Grafis di atas rekaman hanya di tempat yang tidak tertutup orangnya; grafis DI BELAKANG orang
+      memakai potongan orang dari scripts/pisah-subjek.py (lihat subjek()/objek()).
+    - B-roll penuh layar menutup SATU ATAU BANYAK KALIMAT UTUH — panjang dan jumlahnya ditentukan isi,
+      bukan kuota. JENISNYA: motion graphic, teks saja, foto (tunggal/bertahap), footage video
+      (clip()), bukti sumber, atau foto beranimasi (hanya bila ada pembuat gambar).
+    - POSISI CAPTION dipilih dari peta ruang kosong: bawah, tengah (di bawah wajah), atau samping
+      kepala — bukan selalu di bawah. Tidak menutup mata dan mulut.
+    - Warna: token di :root. Sumbernya brand -> scripts/palet-dari-rekaman.py -> topik (dengan alasan).
+      Nilai di sini sengaja abu-abu netral: JANGAN diganti dengan warna favorit/kebiasaan atau
+      warna proyek sebelumnya. Caption dan panel memakai rona aksen yang sama.
+  Rasio mengikuti rekaman (9:16 untuk konten vertikal) → ganti W,H + #stage + viewBox.
+  Autoplay + loop tanpa player · R ulang · Spasi jeda · ?debug=1 panel scrub · ?clean=1 untuk export.
+
+  =====  BRIEF EDIT — isi dulu, baru sentuh kode  =====
+  Sumber (hasil potong)      : ____________________  durasi ______ dtk
+  Warna — asalnya           : brand / rekaman (palet-dari-rekaman.py) / topik, alasannya: ______
+                               panel ______  tinta ______  aksen ______
+  Daftar kalimat → kata kunci: 1) ______ → ______  2) ______ → ______  3) ______ → ______
+  Sisipan (detik → apa)      : ____________________
+  Grafis pendamping          : ____________________   (chip / angka / garis — tanpa label sudut)
+  ======================================================
+-->
+<style>
+/* GANTI dari brand — jangan pakai nilai bawaan ini di hasil akhir */
+:root{--bg:#0E0F12;--teks:#FFFFFF;--aksen:#9AA0A6;--aksen2:#C9CDD2;--redup:#9BA1A8;   /* dua aksen: untuk gradien kata kunci */
+  /* PALET PANEL B-ROLL — DIPISAH dari palet caption di atas.
+     Caption hidup di atas rekaman; panel hidup di atas latarnya sendiri.
+     PILIH terangnya mengikuti REKAMAN: rekaman terang -> panel terang, rekaman gelap -> panel gelap.
+     Nilai di sini sengaja netral; ganti dari brand/tema, jangan menyalin dari referensi. */
+  --panel:#EFEFEC;          /* latar panel (versi terang) — untuk rekaman di ruang terang */
+  --panelTinta:#1B1B1A;     /* angka besar & garis bentuk: kontras tinggi ke latar */
+  --panelTinta2:#8B8B87;    /* rangka, bagian yang sudah habis terpakai */
+  --panelAksen:#8A8A86}     /* HANYA bagian yang sedang dibicarakan — satu warna, hemat */
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:system-ui,sans-serif}
+#camrig{position:absolute;inset:0;will-change:transform,filter}
+/* OBJEK DI BELAKANG ORANG: video utama -> #belakang -> potongan orang (subjek) — semuanya di dalam rig */
+#belakang{position:absolute;inset:0;pointer-events:none}
+#camrig video.subjek{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.obj{position:absolute;opacity:0;filter:blur(.5px) brightness(.97) drop-shadow(0 12px 22px rgba(0,0,0,.16))}
+.obj img{width:100%;display:block}
+#cam{width:100%;height:100%;object-fit:cover;display:block}
+#gfx{position:absolute;inset:0;pointer-events:none}      /* grafis HTML di atas video */
+/* light leak: cahaya di depan lensa, lapisan PALING ATAS, hanya pada pergantian bagian */
+#bocor{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* film burn: BEBERAPA bidang cahaya yang masuk BERGANTIAN; bocor() membuat elemennya */
+#bocor i{position:absolute;display:block;pointer-events:none;will-change:transform,opacity}
+#svg{position:absolute;inset:0;pointer-events:none}      /* garis & bentuk */
+/* AREA AMAN media sosial — untuk TEKS saja: kanan 20 % (ikon), bawah 20 % (username & caption).
+   B-roll dan grafik tidak perlu dipotong oleh area ini. */
+.cap{position:absolute;left:20%;right:20%;text-align:center;line-height:1.12;opacity:0}
+.cap span{display:inline-block;opacity:0;margin:0 .14em;color:var(--teks);font-weight:800;
+  text-shadow:0 4px 8px rgba(0,0,0,.45)}   /* PUTIH + satu bayangan rapat; sans standar; tanpa glow/stroke */
+/* KATA KUNCI: TIDAK ADA gaya bawaan. Pilih SATU dari menu di dokumen berdasarkan tema
+   (blok persegi / kontras jenis huruf / warna isi-gradien / ukuran-berat / kapital),
+   lalu tulis alasannya di rancangan. Nilai di bawah hanya kerangka netral supaya halaman jalan.
+   Contoh bentuk (JANGAN dipakai mentah, sesuaikan dengan tema):
+     blok   : background:var(--aksen);color:var(--bg);padding:0 .12em;box-decoration-break:clone;
+     gradien: background:linear-gradient(...var(--aksen)...);-webkit-background-clip:text;color:transparent; */
+.cap span.k{font-weight:900;font-size:1.9em}
+.broll{position:absolute;inset:0;opacity:0;overflow:hidden;background:var(--panel)}
+/* serat halus supaya bidang rata tidak terasa mati; ditaruh PALING BAWAH agar grafik tetap tajam */
+.broll .serat{position:absolute;inset:0;opacity:.55;mix-blend-mode:multiply;
+  background-image:radial-gradient(rgba(0,0,0,.08) 1px,transparent 1px);background-size:3px 3px}
+/* label menempel pada bentuk yang dijelaskan, BUKAN di tepi frame (itu kepala/kaki slide) */
+.broll .lbl{position:absolute;font-size:34px;font-weight:700;color:var(--panelTinta);opacity:.74}
+/* angka sebagai judul: sebesar sepertiga tinggi frame, tinta pekat, bukan aksen */
+.broll .num{position:absolute;white-space:nowrap;font-weight:900;letter-spacing:-8px;color:var(--panelTinta)}
+/* kata penting ditandai SAPUAN di bawah kata, bukan kotak label */
+.tandai{background:linear-gradient(transparent 52%,color-mix(in srgb,var(--panelAksen) 42%,transparent) 52%);
+  padding:0 .1em;border-radius:2px}
+.broll .inner{position:absolute;inset:0;will-change:transform;display:flex;align-items:center;justify-content:center}
+.broll img{width:100%;height:100%;object-fit:cover;display:block}
+#scrim{position:absolute;left:0;right:0;bottom:0;height:46%;opacity:0;background:linear-gradient(to top,rgba(10,9,8,.72),rgba(10,9,8,.35) 45%,transparent)}
+.tanda{position:absolute;border-radius:50%;border:6px solid var(--aksen);opacity:0;box-shadow:0 0 40px rgba(0,0,0,.25)}
+.chip{position:absolute;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.92);color:#111;font-size:20px;font-weight:600;opacity:0}
+.chip i{width:26px;height:26px;border-radius:50%;background:var(--aksen);display:block}
+#dbg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:none;gap:12px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(14,16,22,.9);color:#cfd5e3;font:13px system-ui;z-index:50}
+#dbg input{width:420px}#dbg span{font-variant-numeric:tabular-nums;min-width:7ch}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camrig"><video id="cam" class="clip" src="sumber.mp4" muted playsinline preload="auto"></video>
+    <div id="belakang"></div><!-- objek di belakang orang; potongan orang disisipkan oleh subjek() --></div>
+  <svg id="svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+  <div id="scrim"></div>
+  <div id="gfx"></div>
+  <div id="bocor"></div>
+</div>
+<div id="dbg"><button id="dPlay">Pause</button><input id="dScrub" type="range" min="0" max="1000" value="0"><span id="dClock">0.00s</span></div>
+<!-- audio dipakai HANYA untuk pratinjau di browser; saat export, audio diambil dari berkas sumber -->
+<audio id="vo" src="sumber.mp4" preload="auto"></audio>
+<audio id="sfx" src="" preload="auto"></audio>   <!-- trek SFX: sfx.wav dari scripts/sfx.py; kosongkan bila tanpa SFX -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s),NS='http://www.w3.org/2000/svg';
+const W=1080,H=1920,DUR=19;                  /* GANTI: durasi sumber hasil potong */
+const CSS=getComputedStyle(document.documentElement);
+const C={teks:CSS.getPropertyValue('--teks').trim(),aksen:CSS.getPropertyValue('--aksen').trim(),
+         redup:CSS.getPropertyValue('--redup').trim(),bg:CSS.getPropertyValue('--bg').trim()};
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);$('#stage').style.transform=`translate(-50%,-50%) scale(${s})`;}addEventListener('resize',fit);fit();
+const tl=gsap.timeline({paused:true}),rig=$('#camrig'),gfx=$('#gfx'),SVG=$('#svg');
+function N(t,a={},p=SVG){const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);p.appendChild(n);return n;}
+
+/* ================= BAHASA EDIT =================
+   Semua angka di bawah titik awal, bukan hukum. Yang penting: kecil, dan berubah di batas kalimat. */
+/* zoomHalus: ukuran shot berpindah dengan ease in-out di AWAL KALIMAT yang ditekankan, lalu diam
+   sepanjang kalimat itu; kembali lebar dengan gerak yang sama di jeda sebelum kalimat berikutnya.
+   BUKAN di kata penekanan di tengah kalimat. 0,4–0,6 dtk; skala 1,08–1,18; titik putar di wajah.
+   fromTo dengan nilai eksplisit (scrub & export tepat); force3D:false (tanpa loncatan di akhir gerak). */
+gsap.set(rig,{transformOrigin:'50% 30%',force3D:false});
+const zoomHalus=(at,dari,ke,{dur=.5,ease='power2.inOut'}={})=>
+  tl.fromTo(rig,{scale:dari},{scale:ke,duration:dur,ease,force3D:false,immediateRender:false},at);
+/* setZoom: ubah skala seketika. Untuk yang tersembunyi di bawah b-roll, atau cut zoom bila user minta. */
+const setZoom=(at,s)=>tl.set(rig,{scale:s},at);
+/* whip: kabur berarah. TIDAK dipakai di mode ini kecuali user memintanya — zoom dan caption
+   harus bersih tanpa blur (lihat "Zoom dan potongan harus bersih"). */
+function whip(at,{dur=.16,blur=16,rot=.6}={}){
+  tl.to(rig,{filter:`blur(${blur}px)`,rotation:rot,duration:dur/2,ease:'power2.in'},at);
+  tl.to(rig,{filter:'blur(0px)',rotation:0,duration:dur/2,ease:'power2.out'},at+dur/2);}
+/* getar halus: JANGAN dipakai di atas lapisan video (menambah goyang). Hanya untuk lapisan grafis. */
+function napas(at,dur,amp=.012){const o={v:0};
+  tl.to(o,{v:1,duration:dur,ease:'none',onUpdate(){const t=o.v*dur;
+    gsap.set(rig,{x:Math.sin(t*1.1)*amp*W*.1,y:Math.cos(t*.8)*amp*H*.05});}},at);}
+
+/* CAPTION per kata, dua tingkat.
+   WORDS = [{t:detik, w:'kata', k:true bila kata kunci}] — dihasilkan dari transkrip
+   (scripts/kata-dari-transkrip.py). Kata dikelompokkan jadi frasa otomatis: jeda > jedaFrasa
+   atau sudah maksKata. */
+const BROLL_WINDOW=[];                       /* diisi broll(): rentang saat b-roll tampil */
+const diBroll=(a,b)=>BROLL_WINDOW.some(([x,y])=>a<y-0.05&&b>x+0.05);
+function caption(WORDS,{y='66%',size=40,keySize=88,jedaFrasa=.55,maksKata=4,tahan=.35}={}){
+  let i=0;
+  while(i<WORDS.length){
+    const grup=[WORDS[i++]];
+    while(i<WORDS.length&&grup.length<maksKata&&(WORDS[i].t-WORDS[i-1].t)<jedaFrasa)grup.push(WORDS[i++]);
+    if(diBroll(grup[0].t,grup[grup.length-1].t+.4))continue;   /* b-roll tampil tanpa caption */
+    const box=document.createElement('div');box.className='cap';box.style.top=y;gfx.appendChild(box);
+    const spans=grup.map(k=>{const s=document.createElement('span');s.textContent=k.w;
+      if(k.k){s.className='k';s.style.fontSize=keySize+'px';}else s.style.fontSize=size+'px';
+      box.appendChild(s);return s;});
+    const mulai=grup[0].t,akhir=(i<WORDS.length?Math.min(grup[grup.length-1].t+tahan+.5,WORDS[i].t):grup[grup.length-1].t+tahan+.6);
+    tl.set(box,{opacity:1},mulai-.05);
+    spans.forEach((s,n)=>tl.fromTo(s,{opacity:0,y:14,scale:.92},{opacity:1,y:0,scale:1,duration:.18,ease:'power3.out'},grup[n].t));
+    tl.to(box,{opacity:0,duration:.14},akhir);
+  }}
+
+/* B-ROLL penuh layar: gambar/klip/kartu menggantikan rekaman sejenak — cara yang benar untuk
+   memperlihatkan sesuatu tanpa menutupi wajah. Potongannya bersih, tanpa blur.
+   Isi b-roll ikut bergerak pelan supaya tidak terasa gambar diam. Penanda ditaruh DI DALAM
+   pembungkus yang sama supaya ikut bergerak; posisinya DIUKUR dari gambarnya, jangan ditebak. */
+function broll(at,dur,isi,{dari=1.04,ke=1.10,x=0,y=0,scrim=false}={}){
+  BROLL_WINDOW.push([at,at+dur]);            /* caption() melewati frasa di rentang ini */
+  const el=document.createElement('div');el.className='broll';
+  const inner=document.createElement('div');inner.className='inner';el.appendChild(inner);
+  $('#stage').insertBefore(el,$('#scrim'));
+  const serat=document.createElement('div');serat.className='serat';el.insertBefore(serat,inner);
+  if(typeof isi==='string')inner.innerHTML=isi;else isi(inner);
+  tl.set(el,{opacity:1},at);tl.set(el,{opacity:0},at+dur);
+  tl.fromTo(inner,{scale:dari,xPercent:0,yPercent:0},{scale:ke,xPercent:x,yPercent:y,duration:dur+.2,ease:'none'},at);
+  if(scrim){tl.to($('#scrim'),{opacity:1,duration:.18},at);tl.to($('#scrim'),{opacity:0,duration:.18},at+dur-.18);}
+  return inner;}
+/* FILM BURN / LIGHT LEAK — beberapa bidang cahaya, bukan satu lingkaran.
+   Tiap bidang: ukuran, warna (inti putih-kuning / oranye / merah), arah dan kecepatan berbeda; satu-dua
+   coretan cahaya memanjang; sapuan hangat yang MENUTUP frame di puncaknya; sedikit kedip.
+   Potongan ke adegan berikutnya diletakkan tepat di `puncak`. Deterministik (acak ber-seed). */
+const elBocor=(tag,css,html,parent)=>{const e=document.createElement(tag);if(css)e.style.cssText=css;if(html!=null)e.innerHTML=html;parent.appendChild(e);return e;};
+function bocor(puncak,{arah=1,dur=.7,jumlah=4}={}){
+  const wadah=$('#bocor');let seed=Math.floor(puncak*1000)+7;
+  const acak=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  const WARNA=[['rgba(255,248,228,1)','rgba(255,200,120,.9)'],['rgba(255,160,60,1)','rgba(255,95,30,.75)'],
+               ['rgba(255,72,40,1)','rgba(190,24,16,.6)'],['rgba(255,220,100,1)','rgba(255,150,40,.7)']];
+  /* SEDIKIT bidang (3-4) yang BESAR, CEPAT, masuk BERGILIRAN di sekitar potongan; tiap bidang punya zona sendiri */
+  const ZONA=[.35,.7,.2,.6];
+  const mulai=puncak-dur*.5;
+  for(let i=0;i<jumlah;i++){
+    const coret=i===1;                                          /* satu coretan memanjang yang miring */
+    const w=coret?420+acak()*160:W*(1.0+acak()*.45), h=coret?H*1.4:w*(.85+acak()*.35);   /* BESAR: tiap bidang menutup sebagian besar layar */
+    const [c1,c2]=WARNA[coret?2:[1,0,3][i%3]];
+    const b=elBocor('i',`left:0;top:0;width:${w}px;height:${h}px;border-radius:50%;opacity:0;mix-blend-mode:screen;`+
+      `filter:blur(${coret?40:60+acak()*30}px);background:radial-gradient(closest-side,${c1} 0%,${c2} 50%,transparent 100%)`,null,wadah);
+    const y0=coret?-H*.15:ZONA[i%ZONA.length]*H-h/2, rot=coret?(14+acak()*16)*arah:0;
+    const xDari=arah>0?-w*.5+acak()*W*.25:W-w*.5-acak()*W*.25, xKe=xDari+arah*(W*.3+acak()*W*.15);
+    const t0=mulai+i/(jumlah-1)*dur*.7, lama=.28+acak()*.1;     /* muncul-hilang cepat */
+    gsap.set(b,{x:xDari,y:y0,rotation:rot});
+    tl.fromTo(b,{x:xDari},{x:xKe,duration:lama,ease:'none',immediateRender:false},t0);
+    tl.fromTo(b,{opacity:0},{opacity:coret?.85:1,duration:lama*.25,ease:'power2.out',immediateRender:false},t0);
+    tl.to(b,{opacity:0,duration:lama*.4,ease:'power1.in'},t0+lama*.6);
+  }
+  /* kilasan singkat yang menutup frame tepat di potongan */
+  const sapu=elBocor('i',`left:0;top:0;width:${W}px;height:${H}px;opacity:0;mix-blend-mode:screen;`+
+    `background:radial-gradient(110% 75% at ${arah>0?'38%':'62%'} 45%,rgba(255,236,205,.95) 0%,rgba(255,170,90,.8) 40%,rgba(255,100,45,.55) 75%,rgba(150,30,18,.3) 100%)`,null,wadah);
+  tl.fromTo(sapu,{opacity:0},{opacity:.85,duration:.08,ease:'power1.in',immediateRender:false},puncak-.08);
+  tl.to(sapu,{opacity:0,duration:.14,ease:'sine.out'},puncak+.04);
+  return puncak;}
+/* penanda di atas b-roll: menyala mengikuti kata, lalu hilang */
+function tanda(induk,x,y,at,{dur=.7,r=88}={}){const el=document.createElement('div');el.className='tanda';
+  el.style.cssText+='left:'+x+'px;top:'+y+'px;width:'+(r*2)+'px;height:'+(r*2)+'px;margin:'+(-r)+'px 0 0 '+(-r)+'px';
+  (induk||gfx).appendChild(el);
+  tl.fromTo(el,{opacity:0,scale:.6},{opacity:1,scale:1,duration:.22,ease:'back.out(2)'},at);
+  tl.to(el,{opacity:0,scale:1.18,duration:.3,ease:'power2.in'},at+dur);return el;}
+/* chip melayang: kartu kecil di tepi frame (nama, angka, label) */
+function chip(teks,{at=0,dur=2,x='62%',y='38%',dari=[40,0]}={}){
+  const el=document.createElement('div');el.className='chip';el.style.left=x;el.style.top=y;
+  el.innerHTML=`<i></i>${teks}`;gfx.appendChild(el);
+  tl.fromTo(el,{opacity:0,x:dari[0],y:dari[1]},{opacity:1,x:0,y:0,duration:.4,ease:'power3.out'},at);
+  tl.to(el,{opacity:0,duration:.3},at+dur);return el;}
+/* garis penghubung kecil di lapisan SVG (mis. lengkung antar chip). BUKAN gaya b-roll:
+   gaya render panel dipilih dari menu di dokumen (flat, clay, glossy, isometrik, jurnalisme, ...). */
+function garis(d,{at=0,dur=.8,w=3,c=C.aksen,op=.8}={}){
+  const el=N('path',{d,fill:'none',stroke:c,'stroke-width':w,opacity:op,pathLength:1,'stroke-dasharray':1,'stroke-dashoffset':1});
+  tl.to(el,{attr:{'stroke-dashoffset':0},duration:dur,ease:'power2.out'},at);return el;}
+
+/* ================= EDIT — GANTI SELURUHNYA =================
+   Urutannya: (1) tempel video dasar, (2) susun b-roll pada BATAS KALIMAT, (3) grafis pendamping,
+   (4) caption TERAKHIR — supaya frasa yang jatuh di b-roll otomatis dilewati. */
+const V=clip($('#cam'),{at:0,in:0,out:DUR});        /* video dasar terikat timeline */
+
+/* contoh WORDS — GANTI dengan hasil scripts/kata-dari-transkrip.py */
+const WORDS=[
+  {t:0.40,w:'kalimat'},{t:0.70,w:'pertama'},{t:1.05,w:'dimulai'},
+  {t:1.90,w:'lalu'},{t:2.15,w:'angkanya'},{t:2.45,w:'naik',k:true},
+  {t:3.40,w:'dan'},{t:3.62,w:'hasilnya'},{t:3.95,w:'berubah',k:true},
+];
+setZoom(0.00,1.00);                  /* shot lebar: penonton kenal dulu siapa yang bicara */
+zoomHalus(2.30,1.00,1.12);           /* jeda sebelum kalimat yang ditekankan -> diam sepanjang kalimat */
+zoomHalus(4.10,1.12,1.00);           /* jeda sebelum kalimat berikutnya: kembali lebar */
+/* b-roll UTAMA: motion graphic buatan sendiri — isinya BERUBAH mengikuti kalimat.
+   Gaya render DIPILIH DARI TEMA (lihat menu "Gaya render b-roll"); contoh bar di bawah hanya kerangka. */
+const P1=broll(2.0,1.6,el=>{
+  el.innerHTML='<svg viewBox="0 0 1080 1920" width="1080" height="1920"></svg>';
+  const S=el.querySelector('svg'),NSU='http://www.w3.org/2000/svg';
+  const bar=document.createElementNS(NSU,'rect');
+  bar.setAttribute('x',140);bar.setAttribute('y',780);bar.setAttribute('height',110);
+  bar.setAttribute('rx',16);bar.setAttribute('fill','var(--panelAksen)');bar.setAttribute('width',0);S.appendChild(bar);
+  tl.to(bar,{attr:{width:800},duration:.7,ease:'power2.out'},2.15);      /* bar tumbuh saat kata jatuh */
+},{dari:1.00,ke:1.06});   /* KAMERA PANEL HIDUP: dorongan pelan minimal; zoom berjalan dilarang hanya pada video */
+/* b-roll foto/footage: bila kalimatnya butuh sesuatu yang terlihat nyata (lihat menu jenis b-roll)
+   const BR=broll(6.0,1.3,el=>{el.innerHTML='<img src="aset/broll-1.png">';},{dari:1.05,ke:1.12});
+   tanda(BR,820,760,6.35);            // posisi DIUKUR dari gambarnya, bukan ditebak */
+chip('label',{at:5.0,dur:1.4,x:'58%',y:'30%'});
+
+/* caption TERAKHIR: setelah semua broll() terdaftar, frasa di dalam b-roll otomatis dilewati */
+caption(WORDS,{y:'62%',maksKata:3});   /* teks berhenti di atas garis 80 % tinggi frame */
+tl.to({},{duration:.01},DUR);
+/* ================= /EDIT ================= */
+
+/* ---------- kontrol ---------- */
+const q=new URLSearchParams(location.search),vo=$('#vo'),AUD=[vo,$('#sfx')].filter(a=>a.getAttribute('src'));let audioOn=false;
+/* audio rekaman + trek SFX diputar dan dijaga sinkron bersama timeline */
+const audPlay=()=>Promise.all(AUD.map(a=>{a.currentTime=tl.time();return a.play();})),audPause=()=>AUD.forEach(a=>a.pause());
+function start(){tl.play(0);audPlay().then(()=>audioOn=true).catch(()=>{});}
+gsap.ticker.add(()=>{if(tl.paused())return;if(tl.time()>=DUR-.001){start();return;}
+  if(audioOn)AUD.forEach(a=>{if(Math.abs(a.currentTime-tl.time())>.12)a.currentTime=tl.time();});});
+window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);},play:start};
+addEventListener('keydown',e=>{if(/^[rR]$/.test(e.key))start();
+  if(e.code==='Space'){e.preventDefault();tl.paused()?(tl.play(),audPlay().catch(()=>{})):(tl.pause(),audPause());}});
+if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dScrub'),ck=$('#dClock');let drag=false;
+  gsap.ticker.add(()=>{if(!drag)sc.value=String(tl.time()/DUR*1000);ck.textContent=tl.time().toFixed(2)+'s';$('#dPlay').textContent=tl.paused()?'Play':'Pause';});
+  sc.addEventListener('pointerdown',()=>{drag=true;tl.pause();audPause();});addEventListener('pointerup',()=>drag=false);
+  sc.addEventListener('input',()=>{tl.pause();tl.time(sc.value/1000*DUR);});
+  $('#dPlay').onclick=()=>{if(tl.paused()){tl.play();audPlay().then(()=>audioOn=true).catch(()=>{});}else{tl.pause();audPause();}};}
+/* ================= FOOTAGE — video terikat timeline (dipakai untuk video dasar & b-roll) ================= */
+var CLIPS = CLIPS || [];
+function clip(el, o){ o = o || {}; el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
+  try { el.pause(); } catch(e) {}
+  var c = { el: el, at: o.at || 0, inT: o.in || 0, out: (o.out == null ? null : o.out), rate: o.rate || 1, hold: !!o.hold,
+            tol: o.tol || .2 };   /* toleransi selisih saat diputar; potongan orang memakai toleransi ketat */
+  (CLIPS = CLIPS || []).push(c); return c; }
+function clipTime(c, t){ var end = c.out != null ? c.out : (isFinite(c.el.duration) ? c.el.duration : 1e9);
+  var lt = (t - c.at) * c.rate; if (lt < 0) return null; var vt = c.inT + lt;
+  if (vt > end - 1/120) { if (!c.hold) return null; vt = end - 1/60; } return vt; }
+function syncClips(t, playing){ for (var i = 0; i < CLIPS.length; i++){ var c = CLIPS[i], v = c.el, vt = clipTime(c, t);
+  if (vt === null) { if (!v.paused) v.pause(); continue; }
+  if (playing) { if (v.playbackRate !== c.rate) v.playbackRate = c.rate; if (v.paused) v.play().catch(function(){});
+    if (Math.abs(v.currentTime - vt) > c.tol) v.currentTime = vt; }
+  else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - vt) > 1/90) v.currentTime = vt; } } }
+function seekClips(t){ return Promise.all(CLIPS.map(function(c){ return new Promise(function(res){
+  var v = c.el, vt = clipTime(c, t); try { v.pause(); } catch(e) {}
+  if (vt === null) return res();
+  var fin = function(){ requestAnimationFrame(function(){ requestAnimationFrame(res); }); };
+  if (Math.abs(v.currentTime - vt) < 1/240 && v.readyState >= 2) return fin();
+  var to = setTimeout(res, 4000);
+  v.addEventListener('seeked', function h(){ v.removeEventListener('seeked', h); clearTimeout(to); fin(); });
+  v.currentTime = vt; }); })); }
+/* subjek(): potongan orang ber-alpha (scripts/pisah-subjek.py) di atas #belakang selama rentangnya.
+   Tampil hanya di rentang itu — di luar rentang video diam menampilkan frame basi (bayangan ganda). */
+function subjek(src, at, dur){ var v = document.createElement('video'); v.className = 'subjek'; v.src = src;
+  rig.appendChild(v); clip(v, { at: at, tol: .06 }); tl.set(v, { opacity: 1 }, at); tl.set(v, { opacity: 0 }, at + dur); return v; }
+/* objek(): gambar ber-latar transparan di #belakang. Posisi diukur dari siluet (--pratinjau), harus
+   BERSINGGUNGAN dengan kepala/bahu. Tidak terlihat sampai detik masuknya: set opacity pada detik itu. */
+function objek(src, o){ var el = document.createElement('div'); el.className = 'obj';
+  el.style.cssText += 'left:' + (o.x - o.w / 2) + 'px;top:' + (o.y - o.w / 2) + 'px;width:' + o.w + 'px';
+  el.innerHTML = '<img src="' + src + '">'; $('#belakang').appendChild(el); return el; }
+gsap.ticker.add(function(){ if (CLIPS.length) syncClips(window.OPENER.tl.time(), !window.OPENER.tl.paused()); });
+window.OPENER.clipsReady = function(){ return CLIPS.every(function(c){ return c.el.readyState >= 2; }); };
+window.OPENER.seekFrame = function(t){ window.OPENER.seek(t); return seekClips(t); };
+tl.pause(0,false);window.OPENER.ready=true;
+if(!q.has('clean')){tl.time(0);audPlay().then(()=>{audioOn=true;tl.play(0);AUD.forEach(a=>a.currentTime=0);})
+  .catch(()=>{const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);start();};addEventListener('pointerdown',go);addEventListener('keydown',go);});}
+</script>
+</body>
+</html>

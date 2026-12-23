@@ -1,0 +1,5 @@
+{
+  "anak":  { "dasar": "anak",   "badan": "anak-badan.webp",  "lengan": ["anak-lengan.webp", "anak-telapak.webp"] },
+  "kakak": { "dasar": "dewasa", "badan": "kakak-badan.webp", "lengan": ["kakak-lengan.webp", "kakak-telapak.webp"],
+             "kepala": "kerudung", "bawah": "rok", "lengan_baju": "panjang" }
+}

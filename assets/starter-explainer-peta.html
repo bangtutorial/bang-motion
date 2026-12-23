@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="id">
+<!-- Made with the Bang Motion skill by Bang Tutorial (https://youtube.com/bangtutorial) - MIT - https://github.com/bangtutorial/bang-motion -->
+<head>
+<meta charset="utf-8">
+<title>Starter Explainer — Peta Satelit</title>
+<!--
+  Gaya 7: PETA SATELIT. Dunia = SATU peta satelit (NASA Blue Marble, domain publik) yang disusuri kamera.
+  Baca references/peta-satelit.md dulu.
+
+  Data peta dibuat oleh scripts/peta-siapkan.py -> aset/tekstur.js (citra + topeng wilayah, base64).
+  Contoh demo di bawah butuh:
+    python scripts/peta-siapkan.py aset --negara IDN,JPN,SGP --provinsi IDN --detail "90,-16,146,10@100"
+
+  Mesin:
+    - WebGL2 menggambar peta sebagai jaring lintang-bujur 1 x 1 derajat. uG = 0 peta datar (equirectangular),
+      uG = 1 bola dunia (ortografis); di antaranya peta "melengkung". Tekstur berlapis: dunia + maks. 2 detail.
+    - KAMERA = daftar keyframe, fungsi murni dari waktu (scrub & export presisi).
+    - SOROTAN = topeng indeks wilayah di shader: isi berwarna + pinggiran bercahaya, jadwal per wilayah.
+    - NADA = satelit / sepia arsip / redup + sapuan cahaya (pemicu pergantian nada).
+    - HUD: pin, label, jalur (laut putus-putus / busur dagang), muatan yang berjalan di jalur — semua
+      diproyeksikan dari lintang-bujur dengan rumus yang SAMA dengan shader (proj()).
+  Ganti: token :root (warna & huruf dari style brief — yang di sini sengaja netral), KAMERA, sorot(), NADA,
+  dan isi timeline. 9:16 default; 16:9: ubah W/H + ukuran #stage/#peta.
+  ?debug=1 = panel scrub · ?clean=1 = snapshot/export · R ulang · Spasi jeda · isi src #vo / #sfx bila ada suara.
+-->
+<style>
+:root{--utama:#E9E3D7;--kedua:#9CA6B2;--gelap:#16181B;--teks:#F5F2EA;--huruf-judul:Georgia,serif;--huruf-label:system-ui,sans-serif}
+html,body{margin:0;height:100%;background:#0a0b0c;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;overflow:hidden;background:var(--gelap);font-family:var(--huruf-label);color:var(--teks)}
+#latar{position:absolute;inset:0;background:radial-gradient(110% 70% at 50% 60%,#2a2d31 0%,#17191c 50%,#0b0c0d 100%)}
+#halo{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,transparent 80%,color-mix(in srgb,var(--utama) 30%,transparent) 87%,color-mix(in srgb,var(--utama) 10%,transparent) 93%,transparent 100%)}
+#peta{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#rute,#fx{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible;pointer-events:none}
+#hud,#layar{position:absolute;inset:0;pointer-events:none}
+.anc{position:absolute;left:0;top:0;width:0;height:0}
+.flip{position:absolute;left:0;top:0}
+.mk{position:absolute;left:0;top:0;display:block;filter:drop-shadow(0 14px 12px rgba(0,0,0,.5))}
+.token{width:34px;height:34px;border-radius:50%;background:var(--utama);box-shadow:0 0 0 6px rgba(0,0,0,.55),0 0 22px var(--utama)}
+.pin{position:absolute;left:0;top:0}
+.pin .dot{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:var(--utama);box-shadow:0 0 0 5px rgba(0,0,0,.7),0 0 24px 4px var(--utama)}
+.pin .ring{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid var(--utama);opacity:0;box-sizing:border-box}
+.pin .stem{position:absolute;left:-1.5px;bottom:14px;width:3px;height:var(--stem,70px);background:linear-gradient(var(--utama),transparent);transform-origin:50% 100%}
+.pin .kartu{position:absolute;left:-28px;bottom:calc(var(--stem,70px) + 14px);display:flex;align-items:center;gap:14px;padding:14px 26px 14px 18px;border-radius:22px;
+  background:rgba(14,15,17,.86);border:2px solid color-mix(in srgb,var(--utama) 50%,transparent);white-space:nowrap;box-shadow:0 16px 34px rgba(0,0,0,.45)}
+.pin.kiri .kartu{left:auto;right:-28px}
+.pin .kartu img{width:62px;height:62px;object-fit:contain}
+.pin .kartu b{display:block;font-weight:800;font-size:42px;line-height:1.05}
+.pin .kartu span{display:block;font-weight:700;font-size:31px;line-height:1.1;color:var(--utama);margin-top:4px}
+.pin.kedua .dot{background:var(--kedua);box-shadow:0 0 0 5px rgba(0,0,0,.7),0 0 24px 4px var(--kedua)}
+.pin.kedua .ring{border-color:var(--kedua)}.pin.kedua .stem{background:linear-gradient(var(--kedua),transparent)}
+.pin.kedua .kartu{border-color:color-mix(in srgb,var(--kedua) 60%,transparent)}
+.area{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:40px;line-height:1;padding:12px 24px;border-radius:999px;background:rgba(14,15,17,.8);border:2px solid color-mix(in srgb,var(--utama) 55%,transparent)}
+.area.besar{font-family:var(--huruf-judul);font-style:italic;font-size:64px;padding:12px 34px}
+.judul{position:absolute;white-space:nowrap;font-family:var(--huruf-judul);font-style:italic;font-weight:800;line-height:.95;text-align:center;text-shadow:0 6px 34px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.45)}
+.judul .k{color:var(--utama)}
+.w{display:inline-block;margin:0 .07em;opacity:0;will-change:transform,opacity}
+.pil{position:absolute;white-space:nowrap;font-weight:800;font-size:42px;line-height:1;padding:14px 28px;border-radius:999px;background:rgba(14,15,17,.84);border:2px solid color-mix(in srgb,var(--utama) 55%,transparent)}
+.potong{position:absolute;left:0;top:0;display:block;filter:drop-shadow(0 24px 24px rgba(0,0,0,.5))}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E")}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(85% 60% at 50% 46%,transparent 55%,rgba(5,5,6,.55) 100%)}
+#muat{position:absolute;inset:0;display:grid;place-items:center;padding:80px;text-align:center;font-size:34px;line-height:1.4;color:rgba(245,242,234,.7)}
+#dbg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;gap:12px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(12,12,13,.9);color:#ddd;font:13px system-ui;z-index:50}
+#dbg input{width:420px}#dbg span{font-variant-numeric:tabular-nums;min-width:6ch}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs id="filters"></defs></svg>
+<div id="stage">
+  <div id="latar"></div><div id="halo"></div>
+  <canvas id="peta" width="1080" height="1920"></canvas>
+  <svg id="rute" viewBox="0 0 1080 1920"></svg>
+  <div id="hud"></div>
+  <svg id="fx" viewBox="0 0 1080 1920"></svg>
+  <div id="layar"></div>
+  <div class="vig"></div><div class="grain"></div>
+  <div id="muat">memuat peta…</div>
+  <div id="dbg"><button id="dPlay">Pause</button><input id="dScrub" type="range" min="0" max="1000" value="0"><span id="dClock">0.00s</span></div>
+</div>
+<audio id="vo" src="" preload="auto"></audio>
+<audio id="sfx" src="" preload="auto"></audio>
+
+<script src="aset/tekstur.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const W=1080,H=1920,DUR=14,D2R=Math.PI/180,NS='http://www.w3.org/2000/svg';
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);$('#stage').style.transform=`translate(-50%,-50%) scale(${s})`;}
+addEventListener('resize',fit);fit();
+
+/* ================= waktu: semua visual = fungsi murni dari t ================= */
+const EASE={l:s=>s,s:s=>.5-.5*Math.cos(Math.PI*s),io:s=>s<.5?4*s*s*s:1-Math.pow(-2*s+2,3)/2,o:s=>1-Math.pow(1-s,3),i:s=>s*s*s,sm:s=>s*s*(3-2*s)};
+function kf(arr,t,ease=EASE.sm){if(t<=arr[0][0])return arr[0][1];
+  for(let i=1;i<arr.length;i++){if(t<=arr[i][0]){const[a,va]=arr[i-1],[b,vb]=arr[i];return va+(vb-va)*ease((t-a)/(b-a||1));}}
+  return arr[arr.length-1][1];}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const Z=pd=>pd*57.29578;   // px per derajat -> px per radian (R)
+
+/* ================= KAMERA: [t, bujur, lintang, R px/radian, bola 0..1, y pusat, ease, lengkung zoom] =================
+   Bola dunia: R = jari-jari bola di layar (420–560 untuk 9:16). Peta datar: R = Z(px per derajat).
+   Bujur tidak dibungkus: 114 -> -68 = putar ke barat; 262 -> 475 = putar ke timur. Lengkung (angka ke-8) =
+   kamera mundur di tengah penerbangan jauh. Tiap babak boleh punya key "tahan" supaya tidak pernah diam total. */
+const KAMERA=[
+ [0.0,  60,  15,  500,    1, 960,'l'],
+ [2.4,  95,   8,  520,    1, 960,'s'],
+ [4.2, 113,-2.5,  Z(21),  0, 880,'io'],      // bola membuka jadi peta datar
+ [5.6, 112,-2.8,  Z(22),  0, 880,'s'],
+ [6.6,106.5,-2.5, Z(60),  0, 900,'io'],      // mendekat ke jalur laut
+ [7.6,106.0,-2.2, Z(62),  0, 900,'s'],
+ [9.4, 125,  15,  520,    1, 960,'io'],      // melengkung jadi bola untuk busur jauh
+ [11.0,130,  22,  540,    1, 960,'s'],
+ [12.4,150,  10,  430,    1,1300,'io'],      // bola turun, memberi ruang judul
+ [14.0,170,   5,  420,    1,1310,'s'],
+];
+function camAt(t){let i=1;while(i<KAMERA.length-1&&t>KAMERA[i][0])i++;
+  const A=KAMERA[i-1],B=KAMERA[i],s=clamp((t-A[0])/(B[0]-A[0]),0,1),e=EASE[B[6]||'io'](s);
+  const lr=Math.log(A[3])+(Math.log(B[3])-Math.log(A[3]))*e-(B[7]||0)*Math.sin(Math.PI*e);
+  return {lon:A[1]+(B[1]-A[1])*e,lat:A[2]+(B[2]-A[2])*e,R:Math.exp(lr)*(1+.006*Math.sin(t*.9)),g:A[4]+(B[4]-A[4])*e,cx:540,cy:A[5]+(B[5]-A[5])*e};}
+let CAM=camAt(0);
+const wrapPI=a=>{a=(a+Math.PI)%(2*Math.PI);if(a<0)a+=2*Math.PI;return a-Math.PI;};
+function proj(lon,lat,alt=0,c=CAM){const l0=c.lon*D2R,p0=c.lat*D2R,ph=lat*D2R,dl=wrapPI(lon*D2R-l0);   // SAMA dengan vertex shader
+  const xf=c.cx+c.R*dl,yf=c.cy-c.R*(ph-p0)-alt*c.R*.9;
+  const cp=Math.cos(ph),sp=Math.sin(ph),c0=Math.cos(p0),s0=Math.sin(p0),k=1+alt;
+  const X=cp*Math.sin(dl)*k,Y=(c0*sp-s0*cp*Math.cos(dl))*k,Zs=s0*sp+c0*cp*Math.cos(dl);
+  return {x:xf+(c.cx+c.R*X-xf)*c.g,y:yf+(c.cy-c.R*Y-yf)*c.g,z:1+(Zs-1)*c.g};}
+const visZ=z=>clamp((z+.03)/.13,0,1);   // pin di balik bola memudar sendiri
+
+/* ================= PETA WebGL2 ================= */
+const VS=`#version 300 es
+precision highp float;in vec2 aLL;
+uniform float uLam0,uPhi0,uR,uG;uniform vec2 uC,uView;out vec2 vLL;out float vZ;
+void main(){float dl=aLL.x,ph=aLL.y;vec2 pf=vec2(uC.x+uR*dl,uC.y-uR*(ph-uPhi0));
+  float cp=cos(ph),sp=sin(ph),c0=cos(uPhi0),s0=sin(uPhi0);
+  float X=cp*sin(dl),Y=c0*sp-s0*cp*cos(dl),Zs=s0*sp+c0*cp*cos(dl);
+  vec2 p=mix(pf,vec2(uC.x+uR*X,uC.y-uR*Y),uG);vZ=mix(1.0,Zs,uG);
+  gl_Position=vec4(p.x/uView.x*2.0-1.0,1.0-p.y/uView.y*2.0,mix(0.5,0.5-0.49*Zs,uG)*2.0-1.0,1.0);
+  vLL=vec2(degrees(uLam0+dl),degrees(ph));}`;
+const FS=`#version 300 es
+precision highp float;precision highp int;in vec2 vLL;in float vZ;
+uniform sampler2D tW,tD1,tD2,mW,mD1,mD2;uniform vec4 uD1,uD2,uHi[64];
+uniform float uSepia,uDim,uG,uSweep,uAnyHi;uniform vec2 uView;out vec4 fragColor;
+float lonN(float x){return mod(x+180.0,360.0)-180.0;}
+vec2 uvK(vec4 k,float lo,float la){return vec2((lo-k.x)/(k.z-k.x),(k.w-la)/(k.w-k.y));}
+bool di(vec2 u){return u.x>=0.0&&u.x<1.0&&u.y>=0.0&&u.y<1.0;}
+vec4 hiAt(vec2 ll){float lo=lonN(ll.x),la=ll.y,v;vec2 a=uvK(uD2,lo,la),b=uvK(uD1,lo,la);
+  if(uD2.z>uD2.x&&di(a))v=textureLod(mD2,a,0.0).r;else if(uD1.z>uD1.x&&di(b))v=textureLod(mD1,b,0.0).r;
+  else v=textureLod(mW,vec2((lo+180.0)/360.0,(90.0-la)/180.0),0.0).r;
+  vec4 h=uHi[clamp(int(v*63.75+0.5),0,63)];return vec4(h.rgb*h.a,h.a);}
+float jendela(vec2 u,float f){return smoothstep(0.0,f,u.x)*smoothstep(0.0,f,1.0-u.x)*smoothstep(0.0,f,u.y)*smoothstep(0.0,f,1.0-u.y);}
+void main(){vec2 dX=dFdx(vLL),dY=dFdy(vLL);float lo=lonN(vLL.x),la=vLL.y;
+  vec2 u1=uvK(uD1,lo,la),u2=uvK(uD2,lo,la);
+  vec3 col=texture(tW,vec2((vLL.x+180.0)/360.0,(90.0-la)/180.0)).rgb;
+  vec3 c1=textureGrad(tD1,clamp(u1,0.0,1.0),dFdx(u1),dFdy(u1)).rgb,c2=textureGrad(tD2,clamp(u2,0.0,1.0),dFdx(u2),dFdy(u2)).rgb;
+  if(uD1.z>uD1.x)col=mix(col,c1,jendela(u1,.008));if(uD2.z>uD2.x)col=mix(col,c2,jendela(u2,.03));
+  col=pow(max(col,0.0),vec3(.84))*1.1;float L=dot(col,vec3(.299,.587,.114));col=mix(vec3(L),col,1.16);
+  col=mix(col,mix(vec3(.29,.19,.115),vec3(1.0,.9,.7),smoothstep(-.04,.72,L)),uSepia);   // sepia arsip (laut cokelat sedang, darat krem)
+  if(uAnyHi>0.001){
+    vec4 c=(hiAt(vLL-dX*.3-dY*.3)+hiAt(vLL+dX*.3-dY*.3)+hiAt(vLL-dX*.3+dY*.3)+hiAt(vLL+dX*.3+dY*.3))*.25,g=vec4(0.0);
+    for(int k=0;k<12;k++){float a=6.2831853*float(k)/12.0;vec2 d=dX*cos(a)+dY*sin(a);g+=hiAt(vLL+d*7.0)*.55+hiAt(vLL+d*17.0)*.45;}
+    g/=12.0;float glow=max(g.a-c.a,0.0)*2.4,rim=max(c.a-g.a,0.0)*1.8;
+    vec3 hc=c.a>.002?c.rgb/c.a:(g.a>.002?g.rgb/g.a:vec3(0.0));
+    col=mix(col,col*.5+hc*.62,c.a*.72);col+=hc*(glow*.85+rim*.7);}   // isi + pendar luar + garis tepi dalam
+  float zc=clamp(vZ,0.0,1.0);col*=mix(1.0,.42+.58*sqrt(zc),uG);col=mix(col,vec3(1.0,.95,.88),uG*pow(1.0-zc,4.0)*.38);
+  vec2 sp=vec2(gl_FragCoord.x/uView.x,1.0-gl_FragCoord.y/uView.y);col+=vec3(1.0,.95,.85)*exp(-pow((sp.x*.75+sp.y*.4-uSweep)*6.0,2.0))*.38;
+  col*=1.0-uDim;if(vZ<-0.02)discard;fragColor=vec4(col,1.0);}`;
+function bikinPeta(cv){
+  const gl=cv.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:false});
+  if(!gl)throw new Error('WebGL2 tidak tersedia di browser ini');
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+  const NX=360,NY=180,v=new Float32Array((NX+1)*(NY+1)*2);let k=0;
+  for(let j=0;j<=NY;j++){const ph=-Math.PI/2+Math.PI*j/NY;for(let i=0;i<=NX;i++){v[k++]=-Math.PI+2*Math.PI*i/NX;v[k++]=ph;}}
+  const ix=new Uint32Array(NX*NY*6);k=0;
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;ix[k++]=a;ix[k++]=c;ix[k++]=b;ix[k++]=b;ix[k++]=c;ix[k++]=d;}
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'aLL');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
+  const U={};['uLam0','uPhi0','uR','uG','uC','uView','uSepia','uDim','uSweep','uAnyHi','tW','tD1','tD2','mW','mD1','mD2','uHi','uD1','uD2'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+  const ani=gl.getExtension('EXT_texture_filter_anisotropic'),maxT=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const ambil=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});
+  const kecil=im=>{if(Math.max(im.width,im.height)<=maxT)return im;const q=maxT/Math.max(im.width,im.height),c=document.createElement('canvas');
+    c.width=Math.round(im.width*q);c.height=Math.round(im.height*q);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c;};
+  function tex(unit,im,{mask=false,ulang=false}={}){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,mask?gl.NONE:gl.BROWSER_DEFAULT_WEBGL);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    if(!im){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);return;}
+    if(mask){gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,kecil(im));   // indeks: TANPA konversi warna, NEAREST
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);}
+    else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,kecil(im));gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      if(ani)gl.texParameterf(gl.TEXTURE_2D,ani.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ani.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));}
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,ulang?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
+  const kotak=[[0,0,0,0],[0,0,0,0]];
+  async function muat(){const T=window.TEKSTUR;
+    tex(0,await ambil(T.dunia),{ulang:true});tex(3,await ambil(T.mDunia),{mask:true,ulang:true});
+    for(let n=0;n<2;n++){const d=T.detail[n];tex(1+n,d?await ambil(d.img):null);tex(4+n,d?await ambil(d.mask):null,{mask:!!d});if(d)kotak[n]=d.kotak;}
+    [['tW',0],['tD1',1],['tD2',2],['mW',3],['mD1',4],['mD2',5]].forEach(([n,u])=>gl.uniform1i(U[n],u));}
+  const hb=new Float32Array(256);
+  function gambar(c,u){gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(U.uLam0,c.lon*D2R);gl.uniform1f(U.uPhi0,c.lat*D2R);gl.uniform1f(U.uR,c.R);gl.uniform1f(U.uG,c.g);gl.uniform2f(U.uC,c.cx,c.cy);gl.uniform2f(U.uView,W,H);
+    gl.uniform4fv(U.uD1,kotak[0]);gl.uniform4fv(U.uD2,kotak[1]);gl.uniform1f(U.uSepia,u.sepia);gl.uniform1f(U.uDim,u.dim);gl.uniform1f(U.uSweep,u.sweep);
+    let mx=0;for(let i=0;i<64;i++){const h=WARNA_WIL[i],a=u.hi[i];hb[i*4]=h[0];hb[i*4+1]=h[1];hb[i*4+2]=h[2];hb[i*4+3]=a;mx=Math.max(mx,a);}
+    gl.uniform4fv(U.uHi,hb);gl.uniform1f(U.uAnyHi,mx);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,ix.length,gl.UNSIGNED_INT,0);}
+  return {muat,gambar};}
+
+/* ================= SOROTAN WILAYAH: sorot('IDN', [[t,kuat],...], warna) =================
+   Nama = kode negara (--negara) atau nama provinsi Natural Earth (--provinsi). Negara yang provinsinya
+   diindeks ikut menyalakan semua provinsinya. Panggil beberapa kali untuk wilayah yang sama: titiknya digabung. */
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const rgb=hex=>{const m=hex.replace('#','');return[0,2,4].map(i=>parseInt(m.substr(i,2),16)/255);};
+const UTAMA=rgb(css('--utama')),KEDUA=rgb(css('--kedua'));
+const WIL=window.WILAYAH||{},WARNA_WIL=Array.from({length:64},()=>UTAMA),JADWAL=Array.from({length:64},()=>[[0,0]]);
+function idWilayah(nama){const w=WIL[nama];if(!w){console.warn('wilayah tidak terindeks:',nama);return[];}return[w.i,...(w.prov||[])];}
+function sorot(nama,titik,warna=UTAMA){idWilayah(nama).forEach(i=>{WARNA_WIL[i]=warna;JADWAL[i]=JADWAL[i].concat(titik).sort((a,b)=>a[0]-b[0]);});}
+
+/* ================= NADA PETA: sepia arsip, redup (saat teks/angka dibaca), sapuan cahaya (pemicu) ================= */
+const NADA={sepia:[[0,0],[11.9,0],[12.35,1]],redup:[[0,0],[12.3,0],[12.8,.25]],sapu:[[0,-1],[11.8,-.4],[12.5,1.6],[12.51,-1]]};
+
+/* ================= JALUR: laut (spline di permukaan, putus-putus) & busur dagang (lingkaran besar + lengkung) ================= */
+const vec=(lo,la)=>{const p=la*D2R,l=lo*D2R;return[Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)];};
+const unvec=v=>{const n=Math.hypot(...v);return[Math.atan2(v[1],v[0])/D2R,Math.asin(v[2]/n)/D2R];};
+function sampelUlang(pts,n){const d=[0];for(let i=1;i<pts.length;i++){const a=vec(pts[i-1][0],pts[i-1][1]),b=vec(pts[i][0],pts[i][1]);d.push(d[i-1]+Math.acos(clamp(a[0]*b[0]+a[1]*b[1]+a[2]*b[2],-1,1)));}
+  const out=[];let j=1;for(let k=0;k<n;k++){const s=d[d.length-1]*k/(n-1);while(j<d.length-1&&d[j]<s)j++;const u=(s-d[j-1])/((d[j]-d[j-1])||1),a=vec(pts[j-1][0],pts[j-1][1]),b=vec(pts[j][0],pts[j][1]);
+    const [lo,la]=unvec([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u]);out.push([lo,la,0]);}return out;}
+function jalurLaut(wp,n=240){const V=wp.map(([a,b])=>vec(a,b)),m=V.length,raw=[];   // titik bantu di laut supaya tidak memotong daratan
+  for(let i=0;i<m-1;i++){const p0=V[Math.max(i-1,0)],p1=V[i],p2=V[i+1],p3=V[Math.min(i+2,m-1)];
+    for(let s=0;s<1;s+=1/16){const s2=s*s,s3=s2*s,q=[0,1,2].map(c=>.5*((2*p1[c])+(-p0[c]+p2[c])*s+(2*p0[c]-5*p1[c]+4*p2[c]-p3[c])*s2+(-p0[c]+3*p1[c]-3*p2[c]+p3[c])*s3));raw.push(unvec(q));}}
+  raw.push(wp[m-1]);return sampelUlang(raw,n);}
+function busur(a,b,n=140){const A=vec(...a),B=vec(...b),om=Math.acos(clamp(A[0]*B[0]+A[1]*B[1]+A[2]*B[2],-1,1)),h=.05+.16*om/Math.PI,out=[];
+  for(let k=0;k<n;k++){const s=k/(n-1),wa=Math.sin((1-s)*om)/Math.sin(om),wb=Math.sin(s*om)/Math.sin(om);const [lo,la]=unvec([A[0]*wa+B[0]*wb,A[1]*wa+B[1]*wb,A[2]*wa+B[2]*wb]);out.push([lo,la,h*Math.sin(Math.PI*s)]);}
+  return out;}
+const JALUR=[];
+function jalur(pts,{maju,tampak,putus=false,warna='var(--utama)'}){const g=document.createElementNS(NS,'g');g.style.opacity=0;$('#rute').appendChild(g);
+  const mk=(w,o)=>{const p=document.createElementNS(NS,'path');p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');p.style.stroke=warna;p.setAttribute('stroke-width',w);p.setAttribute('stroke-opacity',o);g.appendChild(p);return p;};
+  const bawah=mk(13,.5),garis=mk(5,1);bawah.style.stroke='#000';if(putus)garis.setAttribute('stroke-dasharray','16 13');   // lapis gelap: terbaca di peta terang & gelap
+  const kepala=document.createElementNS(NS,'circle');kepala.setAttribute('r',10);kepala.style.fill=warna;kepala.setAttribute('stroke','#000');kepala.setAttribute('stroke-width','4');g.appendChild(kepala);
+  const J={pts,maju,tampak,g,bawah,garis,kepala};JALUR.push(J);return J;}
+function titikJalur(J,p){const n=J.pts.length-1,f=clamp(p,0,1)*n,i=Math.min(Math.floor(f),n-1),u=f-i,a=J.pts[i],b=J.pts[i+1];let dl=b[0]-a[0];if(dl>180)dl-=360;if(dl<-180)dl+=360;return[a[0]+dl*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];}
+function gambarJalur(J,t){const o=kf(J.tampak,t),p=kf(J.maju,t,EASE.l);J.g.style.opacity=o;if(o<=.001||p<=.0005){J.garis.setAttribute('d','');J.bawah.setAttribute('d','');J.kepala.style.opacity=0;return;}
+  const f=p*(J.pts.length-1);let d='',baru=true,last=null;
+  for(let k=0;k<=Math.ceil(f);k++){const q=k<=f?J.pts[k]:titikJalur(J,p),P=proj(q[0],q[1],q[2]);if(P.z<-.02){baru=true;continue;}d+=(baru?'M':'L')+P.x.toFixed(1)+' '+P.y.toFixed(1);baru=false;last=P;}
+  J.garis.setAttribute('d',d);J.bawah.setAttribute('d',d);if(last&&p<.999){J.kepala.setAttribute('cx',last.x);J.kepala.setAttribute('cy',last.y);J.kepala.style.opacity=1;}else J.kepala.style.opacity=0;}
+
+/* ================= JANGKAR: elemen yang menempel di lintang-bujur, ukuran tetap di layar ================= */
+const hud=$('#hud'),layar=$('#layar'),JANGKAR=[];
+function jangkar(lon,lat,html,{dx=0,dy=0,ikut=null,hadap=0,lapis=hud}={}){const el=document.createElement('div');el.className='anc';el.innerHTML=html;lapis.appendChild(el);
+  const a={el,lon,lat,dx,dy,ikut,hadap,flip:el.querySelector('.flip')};JANGKAR.push(a);return a;}
+function posisiJangkar(a,t){let lo=a.lon,la=a.lat,al=0;if(a.ikut)[lo,la,al]=a.ikut(t);const P=proj(lo,la,al);
+  a.el.style.transform=`translate(${(P.x+a.dx).toFixed(1)}px,${(P.y+a.dy).toFixed(1)}px)`;a.el.style.opacity=visZ(P.z);
+  if(a.hadap&&a.flip&&a.ikut){const q=a.ikut(t+.06),Q=proj(q[0],q[1],q[2]),dx=Q.x-P.x;if(Math.abs(dx)>.4)a.flip.style.transform=`scaleX(${(dx>0?-1:1)*a.hadap})`;}}   // muatan menghadap arah geraknya
+
+/* ================= TIMELINE GSAP (DOM) ================= */
+const tl=gsap.timeline({paused:true});
+const defs=$('#filters');let fc=0;
+function blurTween(el,at,from,to,dur,{ease='power3.out',ax=1,ay=.08}={}){const id='mb'+(fc++),f=document.createElementNS(NS,'filter');f.id=id;
+  ['x','y'].forEach(k=>f.setAttribute(k,'-70%'));['width','height'].forEach(k=>f.setAttribute(k,'240%'));const gb=document.createElementNS(NS,'feGaussianBlur');gb.setAttribute('stdDeviation','0 0');f.appendChild(gb);defs.appendChild(f);
+  const o={v:from};tl.set(el,{filter:`url(#${id})`},at);tl.fromTo(o,{v:from},{v:to,duration:dur,ease,immediateRender:false,onUpdate(){gb.setAttribute('stdDeviation',`${(o.v*ax).toFixed(2)} ${(o.v*ay).toFixed(2)}`);}},at);tl.set(el,{filter:'none'},at+dur);}
+const VERT={ax:.1,ay:1},HORZ={ax:1,ay:.1};
+function elemen(tag,cls,html,parent=layar,cssText=''){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;if(cssText)e.style.cssText=cssText;parent.appendChild(e);return e;}
+function judul(html,{x=540,y,size=160,cls=''}){const el=elemen('div','judul '+cls,null,layar,`left:${x}px;top:${y}px;font-size:${size}px`);const tmp=document.createElement('div');tmp.innerHTML=html;
+  tmp.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent.split(/\s+/).filter(Boolean).forEach(w=>elemen('span','w',w,el));else{const s=elemen('span','w',null,el);s.appendChild(n.cloneNode(true));}});
+  gsap.set(el,{xPercent:-50,yPercent:-50});return el;}
+function say(el,at,{dur=.5,st=.08}={}){const ws=$$('.w',el);tl.fromTo(ws,{opacity:0,yPercent:60,scaleY:1.25},{opacity:1,yPercent:0,scaleY:1,duration:dur,ease:'power4.out',stagger:st,immediateRender:false},at);blurTween(el,at,20,0,dur+st*ws.length,VERT);}
+function unsay(el,at,{dur=.3}={}){const ws=$$('.w',el);tl.to(ws,{opacity:0,yPercent:-50,duration:dur,ease:'power2.in',stagger:.02},at);blurTween(el,at,0,26,dur+.1,{ease:'power2.in',...VERT});}
+function muncul(el,at,{dur=.5,dari={scale:.3,y:24},ease='back.out(1.8)'}={}){gsap.set(el,{opacity:0});tl.fromTo(el,{opacity:0,...dari},{opacity:1,scale:1,x:0,y:0,rotation:0,duration:dur,ease,immediateRender:false},at);}
+function hilang(el,at,{dur=.35,ke={scale:.7,y:-16}}={}){tl.to(el,{opacity:0,...ke,duration:dur,ease:'power2.in'},at);}
+function pin(lon,lat,nama,sub,{at,out,sisi='kanan',ikon=null,kedua=false,stem=70}){   // sisi & stem: pilih supaya kartu tidak menutup pin/benda lain
+  const a=jangkar(lon,lat,`<div class="pin ${sisi}${kedua?' kedua':''}" style="--stem:${stem}px"><i class="ring"></i><i class="dot"></i><i class="stem"></i><div class="kartu">${ikon?`<img src="${ikon}">`:''}<div><b>${nama}</b>${sub?`<span>${sub}</span>`:''}</div></div></div>`);
+  const [ring,dot,st,kartu]=[...a.el.firstChild.children];gsap.set([dot,st,kartu],{opacity:0});
+  tl.fromTo(dot,{opacity:0,scale:0},{opacity:1,scale:1,duration:.35,ease:'back.out(2.4)',immediateRender:false},at);
+  tl.fromTo(ring,{opacity:.9,scale:.6},{opacity:0,scale:3,duration:1.3,ease:'power2.out',repeat:Math.max(1,Math.floor(((out||at+6)-at-.4)/1.3))-1,immediateRender:false},at+.15);
+  tl.fromTo(st,{opacity:0,scaleY:0},{opacity:1,scaleY:1,duration:.3,ease:'power3.out',immediateRender:false},at+.08);
+  tl.fromTo(kartu,{opacity:0,x:sisi==='kiri'?18:-18,scale:.9},{opacity:1,x:0,scale:1,duration:.45,ease:'power3.out',immediateRender:false},at+.18);blurTween(kartu,at+.18,18,0,.45,HORZ);
+  if(out){tl.to([dot,st,kartu],{opacity:0,duration:.3,ease:'power2.in'},out);blurTween(kartu,out,0,16,.3,{ease:'power2.in',...HORZ});}return a;}
+function area(lon,lat,teks,{at,out,besar=false,dy=0}){const a=jangkar(lon,lat,`<div class="area${besar?' besar':''}">${teks}</div>`,{dy}),e=a.el.firstChild;gsap.set(e,{xPercent:-50,yPercent:-50});muncul(e,at,{dari:{scale:.6,y:16},dur:.45});if(out)hilang(e,out);return a;}
+function muatan(html,ikut,{at,out,hadap=1,ay=-.5}){const a=jangkar(0,0,`<div class="flip">${html}</div>`,{ikut,hadap}),e=a.el.querySelector('.flip>*');e.classList.add('mk');
+  gsap.set(e,{xPercent:-50,yPercent:ay*100});muncul(e,at,{dari:{scale:0,y:10},dur:.45});if(out)hilang(e,out,{ke:{scale:.5,y:10}});return {a,e};}
+const ikutJalur=(J,ma)=>t=>titikJalur(J,kf(ma,t,EASE.s));
+
+/* ================= CONTOH ISI (ganti seluruhnya) ================= */
+const JAKARTA=[106.85,-6.2],SINGAPURA=[103.82,1.35],TOKYO=[139.69,35.69];
+sorot('IDN',[[3.6,0],[4.1,.85],[7.0,.85],[7.6,.25],[11.5,.25],[12.2,0]]);
+sorot('SGP',[[7.4,0],[7.8,.95],[9.2,.95],[9.8,0]],KEDUA);
+sorot('JPN',[[9.7,0],[10.1,.9],[12.3,.9],[12.9,0]],KEDUA);
+area(118,-1.2,'Indonesia',{at:4.3,out:6.4,besar:true});
+pin(...JAKARTA,'Jakarta','sub-label',{at:5.5,out:8.6,sisi:'kiri',stem:90});
+{const MAJU=[[6.7,0],[7.6,1]],J=jalur(jalurLaut([JAKARTA,[106.6,-5.6],[105.9,-3.2],[105.2,-1.6],[104.6,.4],SINGAPURA]),{maju:MAJU,tampak:[[6.65,0],[6.75,1],[9.2,1],[9.7,0]],putus:true});
+ muatan('<div class="token"></div>',ikutJalur(J,MAJU),{at:6.65,out:7.7,hadap:0});}   // ganti token dengan potongan gambar (kapal, karung…)
+pin(...SINGAPURA,'Singapura',null,{at:7.65,out:9.2,kedua:true,sisi:'kanan'});
+{const MAJU=[[8.9,0],[10.0,1]],J=jalur(busur(JAKARTA,TOKYO),{maju:MAJU,tampak:[[8.85,0],[8.95,1],[12.2,1],[12.8,0]]});muatan('<div class="token"></div>',ikutJalur(J,MAJU),{at:8.85,out:10.05,hadap:0});}
+pin(...TOKYO,'Tokyo',null,{at:10.05,out:12.2,kedua:true,sisi:'kanan'});
+{const t=judul('Contoh <span class="k">judul</span>',{y:560,size:140});say(t,12.6,{dur:.5,st:.1});
+ const s=elemen('div','pil','Peta: NASA Blue Marble, Natural Earth',layar,'left:540px;top:190px;font-size:30px;font-weight:700;opacity:.8;padding:10px 22px');gsap.set(s,{xPercent:-50});muncul(s,12.6,{dari:{scale:.9,y:-10},dur:.4});}
+tl.to({},{duration:.01},DUR);
+
+/* ================= RENDER PER FRAME ================= */
+const peta=bikinPeta($('#peta')),hiNow=new Float32Array(64),halo=$('#halo');
+function render(t){CAM=camAt(t);for(let i=0;i<64;i++)hiNow[i]=kf(JADWAL[i],t);
+  peta.gambar(CAM,{sepia:kf(NADA.sepia,t),dim:kf(NADA.redup,t),sweep:kf(NADA.sapu,t,EASE.l),hi:hiNow});
+  const hs=CAM.R*2.5,ho=CAM.g*clamp((1150-CAM.R)/500,0,1);halo.style.cssText=`width:${hs}px;height:${hs}px;transform:translate(${CAM.cx-hs/2}px,${CAM.cy-hs/2}px);opacity:${ho.toFixed(3)}`;
+  JALUR.forEach(J=>gambarJalur(J,t));JANGKAR.forEach(a=>posisiJangkar(a,t));}
+
+/* ================= KONTROL: autoplay + loop tanpa player; suara + SFX sinkron ================= */
+const q=new URLSearchParams(location.search),AUD=[$('#vo'),$('#sfx')].filter(a=>a.getAttribute('src'));let audioOn=false;
+const audPlay=()=>Promise.all(AUD.map(a=>{a.currentTime=tl.time();return a.play();})),audPause=()=>AUD.forEach(a=>a.pause());
+function start(){tl.play(0);audPlay().then(()=>audioOn=true).catch(()=>{});}
+gsap.ticker.add(()=>{if(!window.OPENER.ready)return;render(tl.time());if(tl.paused())return;if(tl.time()>=DUR-.001){start();return;}
+  if(audioOn)AUD.forEach(a=>{if(Math.abs(a.currentTime-tl.time())>.12)a.currentTime=tl.time();});});
+window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);render(t);},play:start,seekFrame(t){this.seek(t);return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}};
+addEventListener('keydown',e=>{if(/^[rR]$/.test(e.key))start();if(e.code==='Space'){e.preventDefault();tl.paused()?(tl.play(),audPlay().catch(()=>{})):(tl.pause(),audPause());}});
+if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dScrub'),ck=$('#dClock');let drag=false;
+  gsap.ticker.add(()=>{if(!drag)sc.value=String(tl.time()/DUR*1000);ck.textContent=tl.time().toFixed(2)+'s';$('#dPlay').textContent=tl.paused()?'Play':'Pause';});
+  sc.addEventListener('pointerdown',()=>{drag=true;tl.pause();audPause();});addEventListener('pointerup',()=>drag=false);sc.addEventListener('input',()=>{tl.pause();tl.time(sc.value/1000*DUR);});
+  $('#dPlay').onclick=()=>{if(tl.paused()){tl.play();audPlay().then(()=>audioOn=true).catch(()=>{});}else{tl.pause();audPause();}};}
+const gambarSiap=()=>Promise.all($$('img').map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;})));
+if(!window.TEKSTUR){$('#muat').innerHTML='Data peta belum ada.<br>Jalankan:<br><code>python scripts/peta-siapkan.py aset --negara … --detail …</code>';}
+else Promise.all([document.fonts.ready,peta.muat(),gambarSiap()]).then(()=>{$('#muat').remove();tl.pause(0,false);window.OPENER.ready=true;render(0);if(q.has('clean'))return;
+  tl.time(0);audPlay().then(()=>{audioOn=true;tl.play(0);AUD.forEach(a=>a.currentTime=0);}).catch(()=>{if(!AUD.length){start();return;}
+    const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);start();};addEventListener('pointerdown',go);addEventListener('keydown',go);});})
+  .catch(e=>{$('#muat').textContent='Gagal memuat peta: '+e.message;console.error(e);});
+</script>
+</body>
+</html>

@@ -29,17 +29,22 @@ const browser = await puppeteer.launch({
   args: ['--enable-gpu', '--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage();
-await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: SCALE });
-await page.goto(URL, { waitUntil: 'networkidle0' });
+await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+await page.goto(URL, { waitUntil: 'load', timeout: 120000 });   // 'networkidle0' rapuh bila ada font web/CDN
 
 // tunggu sampai modul selesai dimuat dan timeline terpasang
 await page.waitForFunction('window.OPENER && window.OPENER.ready && (!window.OPENER.clipsReady || window.OPENER.clipsReady())', { timeout: 120000 });
 await page.evaluate(() => document.fonts.ready);
 await page.evaluate(() => { window.OPENER.tl.pause(0); });
 
+// ukuran frame diambil DARI HALAMAN (OPENER.W/H) — jangan dipatok 1920x1080,
+// kalau tidak proyek 9:16 (1080x1920) ikut terpotong jadi mendatar.
+const { W, H } = await page.evaluate(() => ({ W: window.OPENER.W || 1920, H: window.OPENER.H || 1080 }));
+await page.setViewport({ width: W, height: H, deviceScaleFactor: SCALE });
+await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const DURATION = await page.evaluate(() => window.OPENER.DURATION);
 const total = Math.ceil(DURATION * FPS);
-console.log(`${total} frame @ ${FPS} fps (${DURATION}s) -> ${OUT}/`);
+console.log(`${total} frame @ ${FPS} fps (${DURATION}s) ${W}x${H} x${SCALE} -> ${OUT}/`);
 
 for(let i = 0; i < total; i++){
   const t = i / FPS;
@@ -54,7 +59,7 @@ for(let i = 0; i < total; i++){
 
   await page.screenshot({
     path: `${OUT}/f${String(i).padStart(5, '0')}.png`,
-    clip: { x: 0, y: 0, width: 1920, height: 1080 },
+    clip: { x: 0, y: 0, width: W, height: H },
     optimizeForSpeed: true,
   });
 

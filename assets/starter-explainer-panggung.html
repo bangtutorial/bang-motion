@@ -70,19 +70,20 @@ function character(p,x,ground,scale,{who='vektor',shirt=C.teal,pants=C.cream,sho
     const fEl=G({},sEl),foot=J(fEl,0,96);PA('M -24 -10 L 16 -10 C 24 4 46 4 50 16 L 50 26 L -26 26 Z',sh(shoes,dk),fEl);
     ref[side+'thigh']=thigh;ref[side+'shin']=shin;ref[side+'foot']=foot;}
   const tEl=G({},rootEl),torso=J(tEl,0,-214);ref.torso=torso;
-  const arm=(side,front)=>{const s=side==='L'?-1:1,aEl=G({},tEl),a=J(aEl,50*s,-126);R(-17,-16,34,98,front?shirt:sh(shirt,.86),16,aEl);
+  const arm=(side,front)=>{const s=side==='L'?-1:1,aEl=G({},tEl),a=J(aEl,63*s,-128);   /* bahu ±63: lengan menempel di SISI badan, bukan tenggelam di torso */R(-17,-16,34,98,front?shirt:sh(shirt,.86),16,aEl);
     const fEl=G({},aEl),f=J(fEl,0,78);R(-15,-12,30,90,front?C.skin:sh(C.skin,.9),14,fEl);const hEl=G({},fEl),h=J(hEl,0,74);EL(0,4,17,21,front?C.skin:sh(C.skin,.9),hEl);
     ref[side+'arm']=a;ref[side+'fore']=f;ref[side+'hand']=h;};
   arm('R',false);
   PA('M -48 -152 C -64 -144 -70 -112 -66 -76 L -58 8 C -28 22 32 22 60 8 L 67 -76 C 71 -112 60 -144 45 -152 Z',shirt,tEl);
   PA('M 46 -146 C 64 -130 68 -100 64 -62 L 57 8 L 36 12 L 40 -140 Z',sh(shirt,.88),tEl);R(-15,-178,30,40,C.skin,12,tEl);R(-58,-2,117,22,sh(shirt,.82),9,tEl);
   arm('L',true);
-  const hEl=G({},tEl),head=J(hEl,0,-160);ref.head=head;ref.faces={};
-  if(HEADS[who]){const hb=HEADS[who].bbox,hw=hb[2]-hb[0],cx=(hb[0]+hb[2])/2,cy=hb[3],hs=150/hw,hg=G({transform:`translate(${-cx*hs},${-cy*hs+14}) scale(${hs})`},hEl);
+  const hEl=G({},tEl),head=J(hEl,0,-142);ref.head=head;ref.faces={};   /* -142: dagu kepala vektor (≈-20) menumpuk ke leher (-178..-138); -160 menyisakan celah */
+  if(HEADS[who]){const hb=HEADS[who].bbox,hw=hb[2]-hb[0],cx=(hb[0]+hb[2])/2,cy=hb[3],hs=150/hw,hg=G({transform:`translate(${-cx*hs},${-cy*hs-4}) scale(${hs})`},hEl);   /* dagu raster tetap di torso -146 (overlap 14 ke leher) */
     for(const e of ['senang','cemas','kaget']){const g=G({opacity:e==='senang'?1:0},hg);IMG(`karakter/${who}-${e}.png`,0,0,1024,1024,g);const b=IMG(`karakter/${who}-${e}-kedip.png`,0,0,1024,1024,g,{opacity:0});ref.faces[e]={g,blink:b};}}
   else{ /* kepala vektor sederhana: kulit, siluet rambut, dua titik mata, mulut */
     EL(-72,-70,13,20,C.skin,hEl);EL(72,-70,13,20,C.skin,hEl);PA('M -74 -120 C -74 -180 74 -180 74 -120 L 74 -60 C 74 -6 -74 -6 -74 -60 Z',C.skin,hEl);
-    PA('M -76 -110 C -80 -175 80 -175 76 -110 L 62 -104 C 20 -130 -10 -120 -50 -108 Z',hair,hEl);
+    /* rambut HARUS lebih tinggi (puncak ≈-173) dan lebih lebar (±80) dari kulit kepala (puncak ≈-165, ±74), kalau tidak ubun-ubun terlihat botak */
+    PA('M -80 -100 C -88 -200 88 -200 80 -100 L 70 -94 C 66 -112 58 -122 44 -124 C 14 -128 -18 -122 -44 -112 C -58 -106 -66 -98 -70 -92 Z',hair,hEl);
     const eyes=G({},hEl),ej=J(eyes,0,-86);ref.eyes=ej;CI(-28,0,7,C.ink,eyes);CI(28,0,7,C.ink,eyes);
     LN('M -40 -104 C -33 -110 -22 -110 -16 -106',C.ink,4,hEl);LN('M 16 -106 C 22 -110 33 -110 40 -104',C.ink,4,hEl);
     ref.mouth=LN('M -16 -46 C -6 -36 6 -36 16 -46',C.ink,5,hEl);}
@@ -101,7 +102,25 @@ const drift=(el,at,{y=-200,scale=null,dur=3,peak=.8}={})=>{const to={y,duration:
 function flowAlong(drops,pathD,at,period){const p=N('path',{d:pathD},defsS),L=p.getTotalLength();drops.forEach((d,i)=>{const o={q:i/drops.length};tl.set(d,{opacity:1},at);
   tl.to(o,{q:i/drops.length+1,duration:period,ease:'none',repeat:-1,onUpdate(){const pt=p.getPointAtLength((o.q%1)*L);d.setAttribute('cx',pt.x);d.setAttribute('cy',pt.y);}},at);});}
 /* kamera: tahan → satu gerak per beat → tahan; zoom 1,08–1,95 */
-const cam=(sc,at,x,y,z,dur=1.6,ease='sine.inOut')=>tl.to(sc.cam,{x,y,z,duration:dur,ease,onUpdate:sc.apply},at);
+/* JANGAN tween x/y dan z terpisah secara linear: di awal gerak pergeseran sudah terlihat sementara pembesaran
+   belum terasa → penonton melihat "gambar geser dulu, baru zoom".
+   cam() = zoom murni di sekitar TITIK TETAP F (titik dunia yang diam di layar), skala logaritmik → geser & zoom
+   terkunci jadi satu gerak. F dijepit ke area aman layar supaya terbaca sebagai zoom; akibatnya subjek bisa
+   berakhir sedikit di luar tengah (periksa dengan snapshot). pan=true untuk PINDAH SUBJEK (kalender → ruangan,
+   tokoh → monster, tilt ke bawah): di sana geser memang disengaja. Titik awal dilacak di JS (sc._c), bukan dibaca
+   GSAP saat render → deterministik saat scrub. Posisi awal panggung boleh ditulis langsung ke sc.cam seperti biasa;
+   panggilan cam() per panggung ditulis berurutan menurut waktu. */
+function cam(sc,at,x,y,z,dur=1.6,ease='sine.inOut',pan=false){const a=sc._c||{x:sc.cam.x,y:sc.cam.y,z:sc.cam.z},o={p:0};let b={x,y,z};
+  const zoom=!pan&&Math.abs(Math.log(b.z/a.z))>=.08;let Fx=0,Fy=0;
+  if(zoom){let sx=960+((a.x*a.z-b.x*b.z)/(a.z-b.z)-a.x)*a.z,sy=540+((a.y*a.z-b.y*b.z)/(a.z-b.z)-a.y)*a.z;
+    sx=Math.min(1700,Math.max(220,sx));sy=Math.min(900,Math.max(180,sy));
+    Fx=a.x+(sx-960)/a.z;Fy=a.y+(sy-540)/a.z;b={x:Fx-(Fx-a.x)*a.z/b.z,y:Fy-(Fy-a.y)*a.z/b.z,z:b.z};}
+  sc._c=b;const l0=Math.log(a.z),l1=Math.log(b.z);
+  tl.fromTo(o,{p:0},{p:1,duration:dur,ease,immediateRender:false,onUpdate(){const q=o.p,zz=Math.exp(l0+(l1-l0)*q);
+    if(zoom){sc.cam.x=Fx-(Fx-a.x)*a.z/zz;sc.cam.y=Fy-(Fy-a.y)*a.z/zz;}else{sc.cam.x=a.x+(b.x-a.x)*q;sc.cam.y=a.y+(b.y-a.y)*q;}
+    sc.cam.z=zz;sc.apply();}},at);}
+/* lompat seketika (di balik cut/kedip): catat juga ke sc._c supaya cam() berikutnya mulai dari sini */
+const camSet=(sc,at,x,y,z)=>{sc._c={x,y,z};tl.to(sc.cam,{x,y,z,duration:.001,ease:'none',onUpdate:sc.apply},at);};
 /* pergantian panggung */
 function cut(at,from,to){tl.set(from.g,{display:'none'},at);tl.set(to.g,{display:'block'},at);}
 function slide(at,from,to,axis='x',dist=96){const o=axis==='x'?'ox':'oy';
@@ -146,7 +165,7 @@ const P2=scene('mesin');{const p=P2.g,gy=920;skyOf(p);hillsOf(p,740);groundOf(p,
   const u=G({transform:'translate(600,-680)'},b);R(0,0,100,70,C.metal,10,u);CI(50,34,26,C.deep,u);const bl=G({},u);P2.roofFan=J(bl,50,34);for(let k=0;k<3;k++)R(-22,-5,44,10,C.cream,5,bl,{transform:`rotate(${k*60})`});
   P2.puffs=[];for(let i=0;i<16;i++)P2.puffs.push(CI(650+((i*67)%100)-50,-720,30+((i*29)%30),C.steam,b,{opacity:0}));}
 
-/* ================= KOREOGRAFI (contoh 12 dtk; saat dipakai, kunci ke jeda VO) ================= */
+/* ================= KOREOGRAFI (contoh 12 dtk; kunci ke jeda VO pada proyek nyata) ================= */
 tl.set(P1.g,{display:'block'},0);P1.cam.x=820;P1.cam.y=640;P1.cam.z=1.75;P1.apply();
 idle(P1.w,0);P1.clothes.forEach((c,i)=>sway(c,i*.2,6,1.3+i*.15));
 tl.to(P1.chick,{x:180,duration:4,ease:'none',yoyo:true,repeat:-1},0);sway(P1.legs,0,12,.18);tl.to(P1.chick,{y:-3,duration:.18,yoyo:true,repeat:-1,ease:'sine.inOut'},0);

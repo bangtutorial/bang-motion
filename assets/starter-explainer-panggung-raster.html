@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="id">
+<!-- Made with the Bang Motion skill (kartun panggung mode, tokoh raster bersendi) by Bang Tutorial (https://youtube.com/bangtutorial) - MIT -->
+<head>
+<meta charset="utf-8">
+<title>Starter — kartun panggung, tokoh raster bersendi</title>
+<!--
+  STARTER kartun panggung dengan TOKOH RASTER BERSENDI (references/kartun-panggung.md: "Varian tokoh raster bersendi" + Hukum 8).
+  Yang sudah tertanam dan teruji — JANGAN dibongkar:
+  - Part tokoh = gambar hasil generate (kepala polos, badan, lengan atas, lengan bawah, tangan, paha, betis, sepatu) di rig J().
+  - CAHAYA PER TUBUH: satu gradasi + satu rim per tokoh di atas siluet seluruh tokoh (mask <use>), BUKAN per potongan
+    (gradasi per potongan = sambungan belang, "tangan palsu"). LIGHTS[...] = {type:'dir'|'point', lift, shade, rim, rimA, fill?}.
+  - CAHAYA LEMBUT: rim + bayangan dalam memudar halus ke dalam siluet (salinan hitam diblur, SOFT.*). Blur KECIL
+    (rimBlur .01, shBlur .018 × tinggi tokoh) — versi blur besar terasa seperti efek mimpi. Benda > SOFT.maxObj tanpa blur;
+    lapisan cahaya di luar kamera disembunyikan (inView) → tetap 60 fps.
+  - CAHAYA LATAR = CAHAYA TOKOH: lightObj(<g benda>, LIGHTS[...]) per benda (gradasi + rim, ikut bergerak) dan
+    stageLight(p, LIGHTS[...]) untuk dinding/langit (kolam radial dari lampu atau arah matahari). Lampu/layar tidak diberi lightObj.
+  - TUTUP SIKU: RIG[...].cap = [warna pangkal lengan bawah, lebar pangkal px] → cakram di siku, siku tidak pernah bolong.
+  - BATAS SIKU: gestur memakai bend() / waveO(): siku tetap di SATU sisi posisi lurus (25–65° saat melambai).
+  - CEK PROPORSI: cekProporsi() + ?proporsi=1 → semua tokoh harus "ok" (kaki, pergelangan vs selangkangan, lengan, sepatu).
+  - Wajah digambar kode di kepala polos: ekspresi kontinu yang di-ease, alis mendahului 0,1 dtk, kedip tak beraturan, lirikan.
+  - GRAMMAR SHOT (kartun-panggung.md "Varian: grammar shot + depth of field"): shot(nama,panggung,t0,t1,a,b,dof,vig,face)
+    = framing CUT di tempat + satu push pelan; ukuran shot berganti tiap potongan (wide/medium/MCU/CU/ECU/insert); ≥1/3 shot
+    tanpa wajah (benda, tangan saja, kartu). DEPTH OF FIELD: tiap panggung punya 4 lapis (far/yard/front/near, tiap lapis <svg>
+    sendiri, layerize()) yang diblur + diredupkan per shot dengan filter CSS; vignette per shot; kartu() = kartu angka layar.
+  Ganti: KV (folder part), PI_ (berkas + ukuran), RIG (titik sendi diukur di gambar), LIGHTS, panggung + timeline demo.
+  Memendekkan part: scripts/pampat-pita.py (pampat pita tengah, ujung utuh) — jangan skala-y seluruh potongan.
+  Semua visual fungsi murni dari tl.time(): ambient di AMB(t), kamera camAt(t), beat = tween GSAP berhingga.
+  Autoplay + loop tanpa player. ?debug=1 panel scrub. ?clean=1 tahan (snapshot). ?proporsi=1 tabel proporsi. R ulang, Spasi jeda.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#0F1A24;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:#BFDDE3}
+#world{position:absolute;inset:0}
+#world svg{position:absolute;inset:0;will-change:filter}   /* the four depth-layer svgs OVERSCAN 64 px (inline style): a CSS blur fades a layer edge to transparent, so the fade must fall outside the frame */
+#dbg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:none;gap:12px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(14,16,22,.9);color:#cfd5e3;font:13px system-ui;z-index:50}
+#dbg input{width:420px}#dbg span{font-variant-numeric:tabular-nums;min-width:7ch}
+</style>
+</head>
+<body>
+<div id="stage"><div id="world"><svg id="scene" width="2048" height="1208" viewBox="-64 -64 2048 1208" style="position:absolute;left:-64px;top:-64px" font-family="'Baloo 2',system-ui,sans-serif"></svg><svg id="LY" width="2048" height="1208" viewBox="-64 -64 2048 1208" style="position:absolute;left:-64px;top:-64px" font-family="'Baloo 2',system-ui,sans-serif"></svg><svg id="LF" width="2048" height="1208" viewBox="-64 -64 2048 1208" style="position:absolute;left:-64px;top:-64px" font-family="'Baloo 2',system-ui,sans-serif"></svg><svg id="LN" width="2048" height="1208" viewBox="-64 -64 2048 1208" style="position:absolute;left:-64px;top:-64px" font-family="'Baloo 2',system-ui,sans-serif"></svg><svg id="LU" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="'Baloo 2',system-ui,sans-serif"></svg></div>
+<div id="dbg"><button id="dPlay">Pause</button><input id="dScrub" type="range" min="0" max="1000" value="0"><span id="dClock">0.00s</span></div></div>
+<audio id="vo" preload="auto"></audio>   <!-- isi src="audio/dialogue.mp3" (mix ter-master −14 LUFS) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const W=1920,H=1080,DUR=8,NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
+/* palet flat tanpa tekstur — ganti dari tema (Hukum #3) */
+const C={skyA:'#BFDDE3',skyB:'#F6EFDD',cream:'#FFF3DC',white:'#FFFDF5',hill:'#CFE0CC',hill2:'#BBD2BC',grass:'#B9CD8E',grass2:'#A3BE7A',
+  leaf:'#A9C98A',leaf2:'#94B777',trunk:'#8A6A4A',walk:'#ECE3CF',walk2:'#DDD2BA',navy:'#345867',deep:'#172E3C',teal:'#237C80',
+  gold:'#F4BC52',coral:'#E0714F',ink:'#263746',money:'#2FA36B'};
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);$('#stage').style.transform=`translate(-50%,-50%) scale(${s})`;}addEventListener('resize',fit);fit();
+
+/* ---------- shape builders ---------- */
+const S=$('#scene');
+function N(tag,a={},p=S){const n=document.createElementNS(NS,tag);for(const k in a)n.setAttribute(k,a[k]);p.appendChild(n);return n;}
+const G=(a={},p=S)=>N('g',a,p),R=(x,y,w,h,f,rx=0,p=S,a={})=>N('rect',{x,y,width:w,height:h,rx,fill:f,...a},p),
+  CI=(cx,cy,r,f,p=S,a={})=>N('circle',{cx,cy,r,fill:f,...a},p),EL=(cx,cy,rx,ry,f,p=S,a={})=>N('ellipse',{cx,cy,rx,ry,fill:f,...a},p),
+  PA=(d,f,p=S,a={})=>N('path',{d,fill:f||'none',...a},p),
+  LN=(d,st,w,p=S,a={})=>N('path',{d,fill:'none',stroke:st,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',...a},p),
+  TX=(x,y,t,size,f,p=S,a={})=>{const n=N('text',{x,y,'font-size':size,fill:f,'font-weight':800,'text-anchor':'middle',...a},p);n.textContent=t;return n;},
+  IMG=(href,x,y,w,h,p=S,a={})=>{const n=N('image',{x,y,width:w,height:h,...a},p);n.setAttributeNS(XL,'href',href);n.setAttribute('href',href);return n;},
+  shadow=(x,y,rx,p=S)=>EL(x,y,rx,16,C.deep,p,{opacity:.13}),
+  sh=(hex,f)=>{const n=parseInt(hex.slice(1),16);const r=Math.round(((n>>16)&255)*f),g=Math.round(((n>>8)&255)*f),b=Math.round((n&255)*f);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);};
+const hash=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s);};
+const clamp01=v=>Math.max(0,Math.min(1,v)),TAU=Math.PI*2;
+/* JOINT: manual transform; pivot = local origin (never bbox). r = pose (GSAP), o = ambient offset (AMB). */
+const JALL=[];
+function J(el,tx=0,ty=0){const j={el,tx,ty,x:0,y:0,r:0,o:0,sx:1,sy:1,apply(){el.setAttribute('transform',`translate(${j.tx+j.x},${j.ty+j.y}) rotate(${j.r+j.o}) scale(${j.sx},${j.sy})`);}};JALL.push(j);j.apply();return j;}
+const defsS=N('defs',{},S),grad=N('linearGradient',{id:'skyG',x1:0,y1:0,x2:0,y2:1},defsS);N('stop',{offset:0,'stop-color':C.skyA},grad);N('stop',{offset:1,'stop-color':C.skyB},grad);
+/* ---------- ambient = pure functions of t ---------- */
+const AMB=[];const amb=f=>AMB.push(f);
+
+/* ---------- stages: one frame per scene, own camera; FOUR depth layers per stage (far / yard / front / near), each in its own
+   <svg> stacked in #world, so depth of field = a GPU CSS filter (blur + brightness + saturate) per layer, set per shot ---------- */
+const LAYER_SVG={far:S,yard:$('#LY'),front:$('#LF'),near:$('#LN')},LU=$('#LU');
+const scenes=[];
+function scene(name,t0,t1,cam0){const g=G({'data-name':name},S);g.style.display='none';const lg={far:g};
+  for(const k of ['yard','front','near']){lg[k]=G({'data-name':name+'-'+k},LAYER_SVG[k]);lg[k].style.display='none';}
+  const sc={name,g,lg,t0,t1,cam0,moves:[],cam:{...cam0},ox:0,oy:0};scenes.push(sc);return sc;}
+/* layerize(sc,[[el,'yard'|'front'|'near'],…]) AFTER the stage is built (and after lightObj/puppet): moves direct children of
+   sc.g into depth layers keeping their order; a light overlay (lightObj / bodyLight) follows its element. Unlisted = far. */
+function layerize(sc,pairs){const ovOf=new Map();for(const o of OBJS)ovOf.set(o.el,o.ov);for(const ch of BODIES)if(ch.bl)ovOf.set(ch.place,ch.bl.ov);
+  const L=new Map();for(const [el,k] of pairs){if(!el)continue;L.set(el,k);if(ovOf.has(el))L.set(ovOf.get(el),k);}
+  for(const el of Array.from(sc.g.children)){const k=L.get(el);if(k&&k!=='far')sc.lg[k].appendChild(el);}
+  for(const o of OBJS)if(o.sc===sc)o.layer=L.get(o.el)||'far';for(const ch of BODIES)if(ch.sc===sc)ch.layer=L.get(ch.place)||'far';}
+/* SHOTS (grammar + pacing — kartun-panggung.md "Varian: grammar shot"): a/b = [x,y,z] framing.
+   A shot starts with a CUT at t0. Inside it the camera holds, then moves a→b during o.mv = [start,end] (default: a slow push over
+   the whole shot). dof = {far|yard|front|near: [blur px, brightness, saturate]} or a pair [A,B] that ramps over o.dofT (default
+   o.mv) = rack focus; vig = vignette 0–.6 or a pair. face = a character's face is in frame.
+   RHYTHM: one framing holds a whole sentence (hook ≥2 s, body 4–10 s); inside one place change the framing with a MOVE + focus
+   ramp, never a cut; cut only where the sentence AND the subject change. A cut every ~1.5 s = dizzy.
+   Inside a shot the shot owns the camera; outside every shot the stage's cam() moves apply as before. */
+const SHOTS=[],EASE_S=gsap.parseEase('sine.inOut'),DOF_K=['far','yard','front','near'];
+const shot=(name,sc,t0,t1,a,b,dof={},vig=.1,face=true,o={})=>SHOTS.push({name,sc,t0,t1,a,b:b||a,dof,vig,face,mv:o.mv||[t0,t1],dofT:o.dofT||o.mv||[t0,t1],tr:o.tr||null});
+/* TRANSITIONS on SOME cuts only: o.tr='whip' = a 0.35-0.45 s whip pan between
+   two framings of the SAME stage (a = previous shot's end, b = next shot's start) with horizontal motion blur from the camera
+   speed, for a place change along one stage. wipe(at) (screen layer) = slanted colour panel with a gold band that covers the
+   frame, the cut happens under it, then it uncovers, for a section change / ident. Every other change stays a plain cut. */
+const MBF=N('filter',{id:'mblur',x:'-3%',y:'0%',width:'106%',height:'100%','color-interpolation-filters':'sRGB'},defsS),MBG=N('feGaussianBlur',{stdDeviation:'0 0'},MBF);let MB=-1;
+const shotAt=t=>{for(const x of SHOTS)if(t>=x.t0&&t<x.t1)return x;return null;};
+const rampQ=(s,t)=>EASE_S(clamp01((t-s.dofT[0])/(s.dofT[1]-s.dofT[0])));
+function dofAt(s,t){if(!s)return {};if(!Array.isArray(s.dof))return s.dof;const q=rampQ(s,t),[A,B]=s.dof,o={};
+  for(const k of DOF_K){if(!A[k]&&!B[k])continue;const a=A[k]||[0,1,1],b=B[k]||[0,1,1];o[k]=[0,1,2].map(i=>{const x=a[i]??1,y=b[i]??1;return +(x+(y-x)*q).toFixed(2);});}return o;}
+const vigAt=(s,t)=>!s?0:Array.isArray(s.vig)?s.vig[0]+(s.vig[1]-s.vig[0])*rampQ(s,t):s.vig;
+let CUR_SHOT=null,CUR_DOF={};const FST={};
+/* a layer blurred ≥ 6 px drops its soft light overlays (the blurred masks are the expensive part; nobody sees a rim there) */
+const dofBlur=k=>{const d=CUR_DOF[k];return d?d[0]:0;};
+/* cam(): zoom = pure scale around a FIXED POINT F (log zoom) so pan and zoom are one gesture; pan=true for a subject change.
+   Moves are stored and evaluated by camAt(t) — no state read back from GSAP. Calls per stage in time order. */
+function cam(sc,at,x,y,z,dur=1.6,ease='sine.inOut',pan=false){const a=sc._c||{...sc.cam0};let b={x,y,z};
+  const zoom=!pan&&Math.abs(Math.log(b.z/a.z))>=.08;let Fx=0,Fy=0;
+  if(zoom){let sx=960+((a.x*a.z-b.x*b.z)/(a.z-b.z)-a.x)*a.z,sy=540+((a.y*a.z-b.y*b.z)/(a.z-b.z)-a.y)*a.z;
+    sx=Math.min(1700,Math.max(220,sx));sy=Math.min(900,Math.max(180,sy));
+    Fx=a.x+(sx-960)/a.z;Fy=a.y+(sy-540)/a.z;b={x:Fx-(Fx-a.x)*a.z/b.z,y:Fy-(Fy-a.y)*a.z/b.z,z:b.z};}
+  sc.moves.push({at,dur,ease:gsap.parseEase(ease),a,b,zoom,Fx,Fy});sc._c=b;}
+function camAt(sc,t){const s=shotAt(t);
+  if(s&&s.sc===sc){const q=EASE_S(clamp01((t-s.mv[0])/(s.mv[1]-s.mv[0])));
+    return {x:s.a[0]+(s.b[0]-s.a[0])*q,y:s.a[1]+(s.b[1]-s.a[1])*q,z:Math.exp(Math.log(s.a[2])+(Math.log(s.b[2])-Math.log(s.a[2]))*q)};}
+  let c={...sc.cam0};
+  for(const m of sc.moves){if(t<=m.at)break;if(t>=m.at+m.dur){c={...m.b};continue;}
+    const q=m.ease((t-m.at)/m.dur),zz=Math.exp(Math.log(m.a.z)+(Math.log(m.b.z)-Math.log(m.a.z))*q);
+    c=m.zoom?{x:m.Fx-(m.Fx-m.a.x)*m.a.z/zz,y:m.Fy-(m.Fy-m.a.y)*m.a.z/zz,z:zz}:{x:m.a.x+(m.b.x-m.a.x)*q,y:m.a.y+(m.b.y-m.a.y)*q,z:zz};break;}
+  return c;}
+/* stage change: slide 96 px (out .28 s, q², cut, in .42 s, (1-q)³), blur ≤10 px, no scale bump */
+const SLIDES=[];function slide(at,from,to,dist=96){SLIDES.push({at,from,to,dist});from.t1=at+.28;to.t0=at+.28;}
+const world=$('#world');let MINZ=9;
+function stageFrame(t){let blur=0;CUR_SHOT=shotAt(t);CUR_DOF=dofAt(CUR_SHOT,t);
+  for(const sc of scenes){const vis=t>=sc.t0&&t<sc.t1;for(const k in sc.lg)setA(sc.lg[k],'style',vis?'display:block':'display:none');if(!vis)continue;
+    const c=camAt(sc,t);let ox=0;
+    for(const s of SLIDES){if(s.from===sc&&t>=s.at&&t<s.at+.28){const q=(t-s.at)/.28;ox=-s.dist*q*q;blur=10*q*q;}
+      if(s.to===sc&&t>=s.at+.28&&t<s.at+.7){const q=(t-s.at-.28)/.42;ox=s.dist*Math.pow(1-q,3);blur=10*Math.pow(1-q,3);}}
+    sc.cam=c;MINZ=Math.min(MINZ,c.z);
+    const tr=`translate(${(960-c.x*c.z+ox).toFixed(2)},${(540-c.y*c.z).toFixed(2)}) scale(${c.z.toFixed(4)})`;for(const k in sc.lg)sc.lg[k].setAttribute('transform',tr);}
+  const D=CUR_DOF;
+  for(const k in LAYER_SVG){const d=D[k],v=d?`blur(${d[0]}px) brightness(${d[1]??1}) saturate(${d[2]??1})`:'none';if(FST[k]!==v){FST[k]=v;LAYER_SVG[k].style.filter=v;}}
+  let mb=0;const s_=CUR_SHOT;if(s_&&s_.tr==='whip'&&s_.sc){const c0=camAt(s_.sc,t-1/24),c1=camAt(s_.sc,t);mb=Math.round(Math.min(42,Math.abs(c1.x-c0.x)*c1.z*.35));}
+  if(mb){if(MB!==mb){MB=mb;MBG.setAttribute('stdDeviation',mb+' 0');}world.style.filter='url(#mblur)';}
+  else world.style.filter=blur>.05?`blur(${blur.toFixed(2)}px)`:'none';uiFrame(t,CUR_SHOT);}
+
+/* ---------- TOKOH RASTER BERSENDI: part hasil generate di rig J(); wajah kode; CAHAYA PER TUBUH; tutup siku; cek proporsi ---------- */
+const KV='contoh-tokoh/',INK='#2A211E';
+/* name: [berkas tanpa .png, lebar, tinggi] — part contoh "you" (GPT Image 2.5, paha/betis sudah dipampatkan pita tengahnya) */
+const PI_={
+  you_head:['you/head',375,475],you_torso:['you/torso',429,494],you_uparm:['you/uparm',189,495],you_forearm:['you/forearm',184,473],
+  you_hand_open:['you/hand_open',291,418],you_hand_point:['you/hand_point',225,413],you_hand_fist:['you/hand_fist',239,348],
+  you_hand_grip:['you/hand_grip',279,374],you_hand_wave:['you/hand_wave',325,437],
+  you_thigh:['you/thigh',223,451],you_shin:['you/shin',180,430],you_shoe:['you/shoe',452,220]};
+/* rig dalam piksel gambar: [gambar, anchorX, anchorY, skalaX, skalaY]; *End = sendi berikutnya; face = titik wajah diukur di kepala polos.
+   type 'full' = badan + kaki bersendi; type 'body' = badan+kaki satu gambar (isi crotch:y dan, bila berlengan, wrist:y di gambar lengan bawah).
+   cap = [warna pangkal lengan bawah, lebar pangkal px] (tutup siku). Skala paha/betis SERAGAM; paha selebar pinggul. */
+const RIG={
+  you:{type:'full',H:540,head:['you_head',187,428,1.22],face:{cx:186.5,fw:241,eyeY:287,eyeDX:53,mouthY:384,brow:'#6E4426'},
+    torso:['you_torso',213,505,1],neck:[213,44],sh:[[60,160],[368,160]],hip:[[152,500],[274,500]],
+    up:['you_uparm',94,90,.65,.65],upEnd:[94,415],fore:['you_forearm',92,60,.7,.57],foreEnd:[92,428],handS:.45,cap:['#A3CAFA',131],
+    hands:{open:['you_hand_open',145,42],point:['you_hand_point',110,42],fist:['you_hand_fist',120,40],grip:['you_hand_grip',104,40],wave:['you_hand_wave',150,400,180]},
+    thigh:['you_thigh',111,80,.84,.84],thighEnd:[111,384],shin:['you_shin',90,62,.84,.84],shinEnd:[92,379],shoe:['you_shoe',140,58,.45,.45],shoeBottom:201}};
+/* cahaya per panggung: dir = arah KE cahaya (matahari); point = lampu (x,y di koordinat panggung). fill = cahaya kedua (layar/laptop). */
+const LIGHTS={
+  siang:{type:'dir',vx:-.55,vy:-.83,lift:['#FFF2D6',.18],shade:['#30265E',.30],rim:'#FFF4D2',rimA:.42},
+  malam:{type:'point',x:1010,y:268,lift:['#FFE2A8',.24],shade:['#241E58',.44],rim:'#FFCF7A',rimA:.7,fill:{x:1265,y:742,color:'#9FE3FF',a:.55}}};
+let UID=0;
+{const f1=N('filter',{id:'fWhite',x:0,y:0,width:1,height:1,'color-interpolation-filters':'sRGB'},defsS);N('feColorMatrix',{type:'matrix',values:'0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'},f1);
+  const f2=N('filter',{id:'fBlack',x:0,y:0,width:1,height:1,'color-interpolation-filters':'sRGB'},defsS);N('feColorMatrix',{type:'matrix',values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'},f2);
+  const rg=N('radialGradient',{id:'cshG'},defsS);[[0,.5],[.55,.26],[1,0]].forEach(([o,a])=>N('stop',{offset:o,'stop-color':'#221A3C','stop-opacity':a},rg));}
+/* BODY LIGHT: the light is ONE gradient + ONE rim per
+   character, drawn over the character's whole silhouette (an alpha mask made of a <use> of the character), so every
+   piece gets the light of where it sits in the body: shoulder, elbow and hand join with no seam. */
+const BODY_LIGHT=true,BODIES=[];
+/* SOFT LIGHT: rim dan bayangan dalam memudar LEMBUT ke dalam siluet. Mask = siluet putih
+   (tajam, jadi tidak bocor keluar garis) dikurangi salinan hitam yang DIBLUR dan digeser: menjauhi cahaya untuk rim (kilau di sisi
+   terang), mendekati cahaya untuk bayangan dalam (sisi seberang). SOFT.* = ukuran relatif tinggi tokoh / ukuran benda. */
+const SOFT={rimOff:.016,rimBlur:.01,shOff:.03,shBlur:.018,shK:.6,gradK:.85,maxObj:900};   /* blur kecil; blur besar terasa seperti efek mimpi */
+const SBF={};const inView=(sc,cx,cy,r)=>{if(!sc||!sc.cam)return true;const c=sc.cam,hw=960/c.z+160,hh=540/c.z+160;return cx+r>c.x-hw&&cx-r<c.x+hw&&cy+r>c.y-hh&&cy-r<c.y+hh;};const setA=(el,k,v)=>{v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k,v);};function softBlack(sd){sd=Math.max(1,Math.round(sd));if(SBF[sd])return SBF[sd];const id='sb'+sd,f=N('filter',{id,x:'-12%',y:'-12%',width:'124%',height:'124%','color-interpolation-filters':'sRGB'},defsS);
+  N('feGaussianBlur',{in:'SourceAlpha',stdDeviation:sd},f);return SBF[sd]=id;}
+function softMasks(pid,big,rimSd,shSd){const mR='br'+(++UID),m2=N('mask',{id:mR,...big},defsS);N('use',{href:'#'+pid,filter:'url(#fWhite)'},m2);const blk=N('use',{href:'#'+pid,filter:`url(#${softBlack(rimSd)})`},m2);
+  const mS='bs'+(++UID),m3=N('mask',{id:mS,...big},defsS);N('use',{href:'#'+pid,filter:'url(#fWhite)'},m3);const blk2=N('use',{href:'#'+pid,filter:`url(#${softBlack(shSd)})`},m3);return {mR,blk,mS,blk2};}
+function bodyLight(ch,wantFill){const p=ch.place.parentNode,L=ch.light,pid='pl'+(++UID);ch.place.setAttribute('id',pid);
+  const big={maskUnits:'userSpaceOnUse',x:-20000,y:-20000,width:60000,height:60000};
+  const ov=G({});p.insertBefore(ov,ch.place.nextSibling);
+  const mA='bm'+(++UID),m1=N('mask',{id:mA,...big,style:'mask-type:alpha'},defsS);N('use',{href:'#'+pid},m1);
+  const gr=N('linearGradient',{id:'bg'+(++UID),gradientUnits:'userSpaceOnUse'},defsS);
+  [[0,L.lift[0],L.lift[1]*SOFT.gradK],[.42,L.lift[0],0],[.56,L.shade[0],0],[1,L.shade[0],L.shade[1]*SOFT.gradK]].forEach(([o,c,a])=>N('stop',{offset:o,'stop-color':c,'stop-opacity':a},gr));
+  R(-20000,-20000,60000,60000,`url(#${gr.id})`,0,ov,{mask:`url(#${mA})`});
+  const sm=softMasks(pid,big,ch.Hw*SOFT.rimBlur,ch.Hw*SOFT.shBlur),blk=sm.blk,blk2=sm.blk2;
+  R(-20000,-20000,60000,60000,L.shade[0],0,ov,{mask:`url(#${sm.mS})`,opacity:L.shade[1]*SOFT.shK});
+  R(-20000,-20000,60000,60000,L.rim,0,ov,{mask:`url(#${sm.mR})`,opacity:L.rimA});
+  let fg=null,fr=null;if(wantFill&&L.fill){fg=N('linearGradient',{id:'bf'+(++UID),gradientUnits:'userSpaceOnUse'},defsS);
+    [[0,L.fill.a],[.55,0]].forEach(([o,a])=>N('stop',{offset:o,'stop-color':L.fill.color,'stop-opacity':a},fg));
+    fr=R(-20000,-20000,60000,60000,`url(#${fg.id})`,0,ov,{mask:`url(#${mA})`});}
+  ch.bl={gr,blk,blk2,fg,fr,ov};BODIES.push(ch);}
+/* PROPORTION CHECK: ratios from the rig in rest pose.
+   legs = crotch→sole ÷ height; wrist = (wrist − crotch) ÷ height (+ = below the crotch); upFore = upper arm ÷ forearm
+   to the wrist; shoe = shoe length ÷ head width. Console: cekProporsi(); on screen: ?proporsi=1. */
+const PROP_RANGE={legs:[.33,.42],legsChild:[.28,.40],wrist:[-.04,.06],upFore:[.85,1.25],shoe:[.38,.52]};
+function cekProporsi(){const rows=[],seen=new Set();for(const ch of BODIES){if(seen.has(ch.rn))continue;seen.add(ch.rn);const R_=ch.R,total=ch.art;
+  let legs,wrist=null,upFore=null,shoe=null;
+  if(R_.type==='full'){const head=(R_.head[2]-18)*R_.head[3],torso=R_.torso[2]-R_.neck[1],hipH=total-torso-head;legs=hipH/total;
+    const up=(R_.upEnd[1]-R_.up[2])*R_.up[4],fo=(R_.foreEnd[1]-R_.fore[2])*R_.fore[4],shH=hipH+(R_.torso[2]-R_.sh[0][1]);
+    wrist=(hipH-(shH-up-fo))/total;upFore=up/fo;shoe=PI_[R_.shoe[0]][1]*R_.shoe[3]/(PI_[R_.head[0]][1]*R_.head[3]);}
+  else{legs=(R_.body[2]-R_.crotch)/total;if(R_.up&&R_.wrist){const up=(R_.upEnd[1]-R_.up[2])*R_.up[4],fo=(R_.wrist-R_.fore[2])*R_.fore[4];
+    wrist=((R_.sh[0][1]+up+fo)-R_.crotch)/total;upFore=up/fo;}}
+  const lr=R_.child?PROP_RANGE.legsChild:PROP_RANGE.legs,bad=[];const chk=(k,v,r)=>{if(v!=null&&(v<r[0]||v>r[1]))bad.push(k);};
+  chk('legs',legs,lr);chk('wrist',wrist,PROP_RANGE.wrist);chk('upFore',upFore,PROP_RANGE.upFore);chk('shoe',shoe,PROP_RANGE.shoe);
+  const f=(v,d=2)=>v==null?'–':+v.toFixed(d);rows.push({rig:ch.rn,legs:f(legs),wrist:f(wrist,3),upFore:f(upFore),shoe:f(shoe),ok:bad.length?'CEK: '+bad.join(', '):'ok'});}
+  console.table(rows);return rows;}
+function lightBodies(){for(const ch of BODIES){const L=ch.light,b=ch.bl,cx=ch.x0+ch.root.x*ch.scale,cy=ch.ground+ch.root.y*ch.scale-ch.Hw*.55;
+  const vis=inView(ch.sc,cx,cy,ch.Hw*.8)&&dofBlur(ch.layer||'far')<6;setA(b.ov,'display',vis?'inline':'none');if(!vis)continue;
+  let lx,ly;if(L.type==='point'){lx=L.x-cx;ly=L.y-cy;}else{lx=L.vx;ly=L.vy;}const n=Math.hypot(lx,ly)||1;lx/=n;ly/=n;const Rr=ch.Hw*.62,off=Math.max(3,ch.Hw*.011);
+  const r1=v=>v.toFixed(1);setA(b.gr,'x1',r1(cx+lx*Rr));setA(b.gr,'y1',r1(cy+ly*Rr));setA(b.gr,'x2',r1(cx-lx*Rr));setA(b.gr,'y2',r1(cy-ly*Rr));
+  const ro=ch.Hw*SOFT.rimOff,so=ch.Hw*SOFT.shOff;setA(b.blk,'transform',`translate(${r1(-lx*ro)},${r1(-ly*ro)})`);setA(b.blk2,'transform',`translate(${r1(lx*so)},${r1(ly*so)})`);
+  if(b.fg){let fx=L.fill.x-cx,fy=L.fill.y-cy;const m=Math.hypot(fx,fy)||1;fx/=m;fy/=m;
+    b.fg.setAttribute('x1',cx+fx*Rr);b.fg.setAttribute('y1',cy+fy*Rr);b.fg.setAttribute('x2',cx-fx*Rr);b.fg.setAttribute('y2',cy-fy*Rr);b.fr.setAttribute('opacity',ch.fillK!=null?ch.fillK:1);}}}
+/* LATAR DENGAN CAHAYA YANG SAMA seperti tokoh:
+   lightObj(el,L) = satu gradasi + satu rim per BENDA (rumah, pohon, papan, kulkas…) di atas siluet benda itu (mask <use>),
+   arah ke lampu/matahari yang sama dengan tokoh; pusatnya dihitung tiap frame dari bbox + transform, jadi benda yang
+   bergerak (mobil, kanopi bernapas) ikut. Sumber cahaya sendiri (lampu, layar) TIDAK diberi lightObj.
+   stageLight(p,L,before) = satu lapisan cahaya panggung di atas dinding/langit/tanah, di bawah benda: arah (siang)
+   atau kolam cahaya radial yang meredup menjauhi lampu (malam). */
+const OBJS=[];
+function lightObj(el,L,{rim=true,k=1,inner=false}={}){   /* inner=false: benda latar TANPA bayangan dalam (di rumah terbaca sebagai noda di kaki dinding) */const p=el.parentNode,id='lo'+(++UID);el.setAttribute('id',id);
+  const big={maskUnits:'userSpaceOnUse',x:-20000,y:-20000,width:60000,height:60000};
+  const ov=G({});p.insertBefore(ov,el.nextSibling);
+  const mA='om'+(++UID),m1=N('mask',{id:mA,...big,style:'mask-type:alpha'},defsS);N('use',{href:'#'+id},m1);
+  const gr=N('linearGradient',{id:'og'+(++UID),gradientUnits:'userSpaceOnUse'},defsS);
+  [[0,L.lift[0],L.lift[1]*k*SOFT.gradK],[.42,L.lift[0],0],[.56,L.shade[0],0],[1,L.shade[0],L.shade[1]*k*SOFT.gradK]].forEach(([o,c,a])=>N('stop',{offset:o,'stop-color':c,'stop-opacity':a},gr));
+  R(-20000,-20000,60000,60000,`url(#${gr.id})`,0,ov,{mask:`url(#${mA})`});
+  /* soft rim + soft inner shadow; blur size is set once the object's size is known (first visible frame) */
+  const sm=softMasks(id,big,1,1);if(inner)R(-20000,-20000,60000,60000,L.shade[0],0,ov,{mask:`url(#${sm.mS})`,opacity:L.shade[1]*k*SOFT.shK});
+  if(rim)R(-20000,-20000,60000,60000,L.rim,0,ov,{mask:`url(#${sm.mR})`,opacity:L.rimA*k});
+  OBJS.push({el,L,gr,blk:sm.blk,blk2:sm.blk2,bb:null,S:0,ov,sc:scenes.find(sc=>sc.g.contains(el))});}
+const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* culling: inView() hides the light layers of things outside the camera view (their blurred masks cost the most) */
+function lightObjs(){for(const o of OBJS){if(!o.bb){let b;try{b=o.el.getBBox();}catch(e){continue;}if(!b.width)continue;o.bb=b;
+    const m0=o.el.transform.baseVal.consolidate(),s0=m0?Math.hypot(m0.matrix.a,m0.matrix.b):1;o.S=.55*Math.hypot(b.width,b.height)*s0;
+    if(o.S>SOFT.maxObj){o.hard=true;o.blk.setAttribute('filter','url(#fBlack)');o.blk2.setAttribute('filter','url(#fBlack)');}
+    else{o.blk.setAttribute('filter',`url(#${softBlack(clampN(o.S*SOFT.rimBlur,3,16))})`);o.blk2.setAttribute('filter',`url(#${softBlack(clampN(o.S*SOFT.shBlur,4,28))})`);}}
+  const tl_=o.el.transform.baseVal.consolidate(),m=tl_?tl_.matrix:null;let cx=o.bb.x+o.bb.width/2,cy=o.bb.y+o.bb.height/2,sc=1;
+  if(m){const x=m.a*cx+m.c*cy+m.e,y=m.b*cx+m.d*cy+m.f;cx=x;cy=y;sc=Math.hypot(m.a,m.b);}
+  const vis=inView(o.sc,cx,cy,o.S*1.1)&&dofBlur(o.layer||'far')<6;setA(o.ov,'display',vis?'inline':'none');if(!vis)continue;
+  const L=o.L;let lx,ly;if(L.type==='point'){lx=L.x-cx;ly=L.y-cy;}else{lx=L.vx;ly=L.vy;}const n=Math.hypot(lx,ly)||1;lx/=n;ly/=n;
+  const Rr=.55*Math.hypot(o.bb.width,o.bb.height)*sc,off=Math.max(2.5,Math.min(9,Rr*.012));
+  const r1=v=>v.toFixed(1);setA(o.gr,'x1',r1(cx+lx*Rr));setA(o.gr,'y1',r1(cy+ly*Rr));setA(o.gr,'x2',r1(cx-lx*Rr));setA(o.gr,'y2',r1(cy-ly*Rr));
+  const ro=o.hard?off:clampN(o.S*SOFT.rimOff,3,18),so=o.hard?off*1.6:clampN(o.S*SOFT.shOff,4,32);
+  setA(o.blk,'transform',`translate(${r1(-lx*ro)},${r1(-ly*ro)})`);setA(o.blk2,'transform',`translate(${r1(lx*so)},${r1(ly*so)})`);}}
+function stageLight(p,L,before,{area=[-800,-800,5400,2400],lift=.14,shade=.2,r0=380,r1=1500}={}){
+  const [x,y,w,h]=area;let fill;
+  if(L.type==='point'){const g=N('radialGradient',{id:'sl'+(++UID),gradientUnits:'userSpaceOnUse',cx:L.x,cy:L.y,r:r1},defsS);
+    [[0,L.lift[0],lift],[r0/r1,L.lift[0],0],[Math.min(.95,r0/r1+.25),L.shade[0],0],[1,L.shade[0],shade]].forEach(([o,c,a])=>N('stop',{offset:o,'stop-color':c,'stop-opacity':a},g));fill=g.id;}
+  else{const cx=x+w/2,cy=y+h/2,Rr=.5*Math.hypot(w,h)*.6,g=N('linearGradient',{id:'sl'+(++UID),gradientUnits:'userSpaceOnUse',x1:cx+L.vx*Rr,y1:cy+L.vy*Rr,x2:cx-L.vx*Rr,y2:cy-L.vy*Rr},defsS);
+    [[0,L.lift[0],lift],[.45,L.lift[0],0],[.6,L.shade[0],0],[1,L.shade[0],shade]].forEach(([o,c,a])=>N('stop',{offset:o,'stop-color':c,'stop-opacity':a},g));fill=g.id;}
+  const r=R(x,y,w,h,`url(#${fill})`,0,p);if(before)p.insertBefore(r,before.nextSibling);return r;}
+/* satu potongan raster di sendi j: titik gambar (ax,ay) duduk di sendi; flip mencerminkan; rot memutar.
+   TANPA gradasi per potongan — cahaya dipasang sekali per tubuh (bodyLight). */
+const PIECES=[];
+function piece(j,ch,n,ax,ay,sx=1,sy=sx,{flip=false,rot=0}={}){
+  const [f,w,h]=PI_[n],href=KV+f+'.png',fx=flip?-1:1;
+  const g=G({transform:`rotate(${rot}) scale(${fx*sx},${sy}) translate(${-ax},${-ay})`},j.el);
+  IMG(href,0,0,w,h,g);
+  const pc={g,j,ch,n,w,h,on:true};PIECES.push(pc);return pc;}
+/* ---- puppet builder ---- */
+function puppet(p,x,ground,S,rn,{light,sc,lFront=false,fillParts=[],shadow=true}={}){
+  const R_=RIG[rn],ch={R:R_,rn,light,sc,x0:x,ground,walks:[],shakes:[],handKeys:{L:[],R:[]},hp:{L:{},R:{}},exKeys:[],lookKeys:[],blinkForced:[],seed:UID*7.3};
+  if(shadow){ch.sh2=EL(x,ground+3,1,1,'url(#cshG)',p,{opacity:.45});ch.sh1=EL(x,ground+3,1,1,'url(#cshG)',p,{opacity:.95});}
+  const art=R_.type==='full'
+    ?((R_.thighEnd[1]-R_.thigh[2])*R_.thigh[4]+(R_.shinEnd[1]-R_.shin[2])*R_.shin[4]+(R_.shoeBottom-R_.shoe[2])*R_.shoe[4])+(R_.torso[2]-R_.neck[1])+(R_.head[2]-18)*R_.head[3]
+    :(R_.body[2]-R_.neck[1])+(R_.head[2]-18)*R_.head[3];
+  ch.art=art;ch.scale=S*R_.H/art;ch.Hw=S*R_.H;
+  ch.place=G({transform:`translate(${x},${ground}) scale(${ch.scale})`},p);ch.placeM=new DOMMatrix().translate(x,ground).scale(ch.scale);
+  const mk=(par,tx,ty,before)=>{const el=N('g',{},par?par.el:ch.place);if(before)(par?par.el:ch.place).insertBefore(el,before);const j=J(el,tx,ty);j.parent=par;j.ch=ch;return j;};
+  const fl=n=>fillParts.includes(n);
+  const arm=(side,par,ax0,ay0)=>{const i=side==='L'?0:1,flip=side==='R',fx=flip?-1:1,[sx0,sy0]=R_.sh[i];
+    const a=mk(par,sx0-ax0,sy0-ay0);const up=R_.up;piece(a,ch,up[0],up[1],up[2],up[3],up[4],{flip,fill:fl(up[0])});
+    const fo=R_.fore,f=mk(a,(R_.upEnd[0]-up[1])*up[3]*fx,(R_.upEnd[1]-up[2])*up[4]);
+    /* elbow cap: a disc in the colour of the forearm's top, behind the forearm and over the upper arm, so a bent elbow
+       never shows a notch/hole on the outside of the bend */
+    if(R_.cap)CI(0,0,.46*R_.cap[1]*fo[3],R_.cap[0],f.el);
+    let h=null;if(R_.foreEnd){h=mk(f,(R_.foreEnd[0]-fo[1])*fo[3]*fx,(R_.foreEnd[1]-fo[2])*fo[4]);
+      for(const k in R_.hands){const H_=R_.hands[k];ch.hp[side][k]=piece(h,ch,H_[0],H_[1],H_[2],R_.handS,R_.handS,{flip,rot:H_[3]||0,rim:false});}}
+    piece(f,ch,fo[0],fo[1],fo[2],fo[3],fo[4],{flip,rim:R_.type==='full'});
+    ch[side+'arm']=a;ch[side+'fore']=f;ch[side+'hand']=h;};
+  if(R_.type==='full'){const T=R_.torso,[tax,tay]=[T[1],T[2]],hipH=art-(T[2]-R_.neck[1])-(R_.head[2]-18)*R_.head[3];
+    const root=mk(null,0,-hipH);ch.root=root;
+    for(const side of ['R','L']){const i=side==='L'?0:1,[hx,hy]=R_.hip[i],th=R_.thigh,sn=R_.shin,so=R_.shoe;
+      const tj=mk(root,hx-tax,hy-tay);piece(tj,ch,th[0],th[1],th[2],th[3],th[4],{rim:false});
+      const sj=mk(tj,(R_.thighEnd[0]-th[1])*th[3],(R_.thighEnd[1]-th[2])*th[4]);
+      const fj=mk(sj,(R_.shinEnd[0]-sn[1])*sn[3],(R_.shinEnd[1]-sn[2])*sn[4]);
+      ch[side+'shoeF']=piece(fj,ch,so[0],so[1],so[2],so[3],so[4],{rim:false});
+      if(side==='L')ch.LshoeO=piece(fj,ch,so[0],so[1],so[2],so[3],so[4],{rim:false,flip:true});
+      piece(sj,ch,sn[0],sn[1],sn[2],sn[3],sn[4],{rim:false});
+      ch[side+'thigh']=tj;ch[side+'shin']=sj;ch[side+'foot']=fj;}
+    const torso=mk(root,0,0);ch.torso=torso;
+    arm('R',torso,tax,tay);
+    piece(torso,ch,T[0],tax,tay,1,1,{fill:fl(T[0])});
+    const mkHead=()=>{const hd=mk(torso,R_.neck[0]-tax,R_.neck[1]-tay);ch.head=hd;const H_=R_.head;ch.headPc=piece(hd,ch,H_[0],H_[1],H_[2],H_[3],H_[3],{fill:fl(H_[0])});};
+    if(lFront){mkHead();arm('L',torso,tax,tay);}else{arm('L',torso,tax,tay);mkHead();}
+    ch.len={up:(R_.upEnd[1]-R_.up[2])*R_.up[4],fore:(R_.foreEnd[1]-R_.fore[2])*R_.fore[4]};
+    ch.hand={L:'open',R:'open'};}
+  else{const B=R_.body,root=mk(null,0,0);ch.root=root;const torso=mk(root,0,0);ch.torso=torso;
+    if(R_.up)arm('R',torso,B[1],B[2]);
+    piece(torso,ch,B[0],B[1],B[2],1,1);
+    if(R_.up)arm('L',torso,B[1],B[2]);
+    const hd=mk(torso,R_.neck[0]-B[1],R_.neck[1]-B[2]);ch.head=hd;const H_=R_.head;ch.headPc=piece(hd,ch,H_[0],H_[1],H_[2],H_[3],H_[3]);}
+  makeFace(ch,ch.headPc,R_.face);
+  if(BODY_LIGHT)bodyLight(ch,fillParts.length>0);
+  return ch;}
+/* two-bone IK in the torso's frame: returns [arm r, fore r] (degrees) so the point `extra` px down the hand reaches T */
+function ik(ch,side,T,extra=0){const a=ch[side+'arm'],S={x:a.tx,y:a.ty},L1=ch.len.up,L2=ch.len.fore+extra;
+  const dx=T[0]-S.x,dy=T[1]-S.y,d=Math.min(Math.hypot(dx,dy),L1+L2-.5),phi=Math.atan2(-dx,dy);
+  const A=Math.acos(clamp01b((L1*L1+d*d-L2*L2)/(2*L1*d))),B=Math.acos(clamp01b((L1*L1+L2*L2-d*d)/(2*L1*L2)));
+  /* two solutions; keep the one whose elbow points AWAY from the body */
+  const sol=[1,-1].map(sg=>{const a1=phi+sg*A;return {a1,a2:-sg*(Math.PI-B),ex:S.x-L1*Math.sin(a1)};});
+  const best=side==='L'?(sol[0].ex<sol[1].ex?sol[0]:sol[1]):(sol[0].ex>sol[1].ex?sol[0]:sol[1]);
+  let r1=best.a1*180/Math.PI;while(r1>180)r1-=360;while(r1<-180)r1+=360;return [r1,best.a2*180/Math.PI];}
+const clamp01b=v=>Math.max(-1,Math.min(1,v));
+/* torso-frame point of a world point for a full puppet at rest */
+const toTorso=(ch,wx,wy)=>[(wx-ch.x0)/ch.scale,(wy-ch.ground)/ch.scale+(ch.art-(ch.R.torso[2]-ch.R.neck[1])-(ch.R.head[2]-18)*ch.R.head[3])];
+
+/* ---- faces drawn in code: continuous expression parameters, eased transitions, irregular blinks, eye darts ---- */
+const EXPR={ /*        eyeOpen lid squint browY browIn mouthW curve open round */
+  neutral:[1,.1,0,0,0,.8,.12,0,0],  tired:[1,.36,0,-.15,.12,.72,0,0,0],  sip:[1,.62,.12,.1,.05,.6,0,.08,.4],
+  uneasy:[1,.18,0,.25,.75,.62,-.3,0,0],  surprised:[1.22,0,0,1,.2,.38,0,.55,1],  curious:[1.08,0,0,.5,.1,.62,.14,.06,.3],
+  worried:[1.02,.06,0,.45,1,.66,-.45,.05,0],  panic:[1.28,0,0,.95,1,.92,-.5,.72,.35],  smile:[.96,.08,.32,.18,0,1,.55,.06,0],
+  grin:[1,0,.42,.32,0,1.05,.6,.42,0],  relief:[1,.52,.5,.25,.3,.86,.45,0,0],  exhale:[1,.45,.3,.2,.25,.42,.1,.28,.85],
+  proud:[1,.12,.22,.12,0,.9,.42,0,0],  resigned:[1,.3,0,.2,.7,.7,-.25,0,0]};
+const mixV=(a,b,q)=>a.map((v,i)=>v+(b[i]-v)*q),ease=q=>{q=clamp01(q);return q*q*(3-2*q);};
+function buildTrack(base,keys){keys=keys.slice().sort((a,b)=>a[0]-b[0]);const out=[];let cur=base.slice(),prev=null;
+  for(const [t,to,d] of keys){if(prev)cur=mixV(prev.from,prev.to,ease((t-prev.t)/prev.d));prev={t,d,from:cur,to};out.push(prev);}return {base,keys:out};}
+function evalTrack(tr,t){let k=null;for(const x of tr.keys){if(x.t>t)break;k=x;}return k?mixV(k.from,k.to,ease((t-k.t)/k.d)):tr.base;}
+/* expression key: brows lead the rest by ~0.1 s (evaluated 0.1 s ahead); big changes add a blink */
+const expr=(ch,t,name,d=.3,blink=false)=>{ch.exKeys.push([t,EXPR[name],d]);if(blink)ch.blinkForced.push(t-.1);};   /* the blink lands just before the change, so the new eyes open on the beat */
+const look=(ch,t,lx,ly,d=.13)=>ch.lookKeys.push([t,[lx,ly],d]);
+function finishFace(ch,base='neutral'){ch.ex=buildTrack(EXPR[base],ch.exKeys);ch.lk=buildTrack(ch.look0||[0,0],ch.lookKeys);
+  const b=[];let t=.5+hash(ch.seed)*1.6,i=0;while(t<DUR+1){b.push(t);if(hash(ch.seed+i*3.1)>.82)b.push(t+.24);t+=2.1+2.7*hash(ch.seed+ ++i*1.7);}
+  ch.blinks=b.concat(ch.blinkForced).sort((a,c)=>a-c);}
+function blinkAt(ch,t){let v=0;for(const tb of ch.blinks){const d=t-tb;if(d<0)break;if(d<.19)v=Math.max(v,d<.06?d/.06:d<.09?1:1-(d-.09)/.1);}return v;}
+function makeFace(ch,pc,F){const g=G({},pc.g),fe={F,g,eyes:[]};
+  for(const s of [-1,1]){const cp=N('clipPath',{id:'ce'+(++UID)},defsS),cr=R(0,0,1,1,'#000',0,cp),eg=G({'clip-path':`url(#ce${UID})`},g);
+    fe.eyes.push({s,cr,el:EL(0,0,1,1,INK,eg),hl:CI(0,0,1,'#FFFFFF',eg),lid:LN('',INK,F.fw*.026,g),cl:LN('',INK,F.fw*.03,g),br:LN('',F.brow,F.fw*.042,g)});}
+  fe.mouth=PA('','#7A2E2E',g,{stroke:INK,'stroke-width':F.fw*.03,'stroke-linejoin':'round','stroke-linecap':'round'});ch.fe=fe;}
+function drawFace(ch,t){const fe=ch.fe,F=fe.F,P=evalTrack(ch.ex,t),Bw=evalTrack(ch.ex,t+.1);let [lx,ly]=evalTrack(ch.lk,t);
+  /* micro-saccades: tiny deterministic darts every ~0.9 s */
+  const k=Math.floor(t/.9+ch.seed),q=ease((t/.9+ch.seed-k)/.09),js=n=>(hash(n*1.37+ch.seed)-.5)*.12;lx+=js(k-1)+(js(k)-js(k-1))*q;ly+=(js(k+50)-js(k+49))*q*.5+js(k+49)*.5;
+  const bl=blinkAt(ch,t),[eo,lid,sq,,,mW,cur,op0,rd]=P,browY=Bw[3],browIn=Bw[4];
+  const op=op0+.035*Math.pow(Math.max(0,Math.sin(TAU*(t+ch.seed)/3.3)),6);   /* breath */
+  const fsx=lx*F.fw*.05,fsy=ly*F.fw*.03,rx0=F.fw*.058,ry0=F.fw*.095;
+  for(const e of fe.eyes){const ex=F.cx+e.s*F.eyeDX+fsx+lx*F.fw*.035,ey=F.eyeY+fsy+ly*F.fw*.03,ry=ry0*eo,rx=rx0*(.92+.08*eo),L=Math.max(lid,bl);
+    const top=ey-ry+2*ry*L,bot=ey+ry-2*ry*sq*.62,vis=bot-top;
+    if(vis<ry*.24){e.el.setAttribute('ry',.01);e.hl.setAttribute('r',.01);e.lid.setAttribute('d','');
+      const happy=sq>.3&&sq>=lid*.8&&bl<.5,yy=ey+ry*.1;
+      e.cl.setAttribute('d',happy?`M ${ex-rx*1.15} ${yy+ry*.25} Q ${ex} ${yy-ry*.55} ${ex+rx*1.15} ${yy+ry*.25}`:`M ${ex-rx*1.15} ${yy-ry*.05} Q ${ex} ${yy+ry*.42} ${ex+rx*1.15} ${yy-ry*.05}`);}
+    else{e.cl.setAttribute('d','');e.el.setAttribute('cx',ex);e.el.setAttribute('cy',ey);e.el.setAttribute('rx',rx);e.el.setAttribute('ry',ry);
+      e.cr.setAttribute('x',ex-rx-4);e.cr.setAttribute('y',top);e.cr.setAttribute('width',2*rx+8);e.cr.setAttribute('height',vis);
+      e.hl.setAttribute('cx',ex-rx*.3);e.hl.setAttribute('cy',ey-ry*.36);e.hl.setAttribute('r',rx*(eo>1.1?.36:.27));
+      if(L>.06){const kk=clamp01b((top-ey)/ry),hw=rx*Math.sqrt(1-kk*kk)+3;e.lid.setAttribute('d',`M ${ex-hw} ${top+1} Q ${ex} ${top-2} ${ex+hw} ${top+1}`);}else e.lid.setAttribute('d','');}
+    /* brows: inner end RAISED when worried (browIn>0), lowered when cross (browIn<0) */
+    const bw=F.fw*.085,by=F.eyeY+fsy+ly*F.fw*.02-ry0*1.55-browY*ry0*.62,bx=F.cx+e.s*F.eyeDX+fsx*1.1,ox=bx+e.s*bw*.55,ix=bx-e.s*bw*.5,
+      iy=by-browIn*ry0*.6,oy=by+browIn*ry0*.12;
+    e.br.setAttribute('d',`M ${ox} ${oy} Q ${bx} ${(oy+iy)/2-ry0*.22} ${ix} ${iy}`);}
+  const MW=F.fw*.30,hw=Math.max(.08,mW)*MW/2,mx=F.cx+fsx*1.15,my=F.mouthY+fsy,yc=my-cur*MW*.2,yU=my+cur*MW*.11-op*MW*.2,yL=my+cur*MW*.18+op*MW*.58,kx=.5+.45*rd;
+  const cU=(8*yU-2*yc)/6,cL=(8*yL-2*yc)/6;
+  fe.mouth.setAttribute('d',`M ${mx-hw} ${yc} C ${mx-hw*kx} ${cU} ${mx+hw*kx} ${cU} ${mx+hw} ${yc} C ${mx+hw*kx} ${cL} ${mx-hw*kx} ${cL} ${mx-hw} ${yc} Z`);
+  fe.mouth.setAttribute('fill-opacity',clamp01((op-.04)*6));}
+/* idle + walk + shake + hands + shoes + contact shadow + face, all from t */
+function charAmb(ch,ph=0){amb(t=>{
+  let x=0,walk=0,wq=0;
+  for(const k of ch.walks){if(t>=k.t1)x+=k.dx;else if(t>k.t0){x+=k.dx*(t-k.t0)/(k.t1-k.t0);walk=Math.min(1,(t-k.t0)/.18,(k.t1-t)/.18);wq=(t-k.t0)/k.step;}}
+  let jx=0;for(const s of ch.shakes)if(t>s[0]&&t<s[1])jx=s[2]*Math.sin(t*95);
+  const st=Math.sin(wq*Math.PI)*walk;
+  ch.root.x=x+jx;ch.root.y=-Math.abs(Math.sin(wq*Math.PI))*14*walk;
+  if(ch.Lthigh){ch.Lthigh.o=-20*st;ch.Rthigh.o=20*st;ch.Lshin.o=Math.max(0,st)*24;ch.Rshin.o=Math.max(0,-st)*24;
+    const walking=ch.walks.some(k=>t>k.t0-.05&&t<k.t1+.05);ch.LshoeF.g.style.display=walking?'':'none';ch.LshoeO.g.style.display=walking?'none':'';ch.LshoeF.on=walking;ch.LshoeO.on=!walking;}
+  ch.torso.o=(ch.R.type==='full'?1.1:.6)*Math.sin(TAU*(t+ph)/3.4);
+  ch.head.o=-1.7*Math.sin(TAU*(t+ph+.4)/4.6);
+  /* front view: arms sway together a little and the forearms bend alternately (a sideways swing would cross the hands) */
+  if(ch.Rarm){ch.Rarm.o=-1.5*Math.sin(TAU*(t+ph+.7)/3.8)+3*st;ch.Larm.o=1.2*Math.sin(TAU*(t+ph+1.1)/4.1)+3*st;
+    if(ch.Lhand){ch.Lfore.o=-7*Math.max(0,st);ch.Rfore.o=7*Math.max(0,-st);}}
+  if(ch.extra)ch.extra(t,ch);
+  for(const side of ['L','R']){const hk=ch.handKeys[side];if(!hk||!ch.hp[side])continue;let kind='open';for(const [kt,kn] of hk){if(kt>t)break;kind=kn;}
+    for(const n in ch.hp[side]){const pc=ch.hp[side][n],on=n===kind;pc.g.style.display=on?'':'none';pc.on=on;}}
+  if(ch.sh1){const fx=ch.x0+ch.root.x*ch.scale,H=ch.Hw,side=ch.light.type==='dir'?(ch.light.vx<0?1:-1):1,lift=Math.max(0,-ch.root.y*ch.scale/H);
+    ch.sh1.setAttribute('cx',fx);ch.sh1.setAttribute('rx',H*.17*(1-lift*.8));ch.sh1.setAttribute('ry',H*.03*(1-lift*.8));
+    ch.sh2.setAttribute('cx',fx+side*H*.19);ch.sh2.setAttribute('rx',H*.32);ch.sh2.setAttribute('ry',H*.032);}
+  drawFace(ch,t);});}
+
+/* ---------- story tweens (finite; start values tracked in JS → scrub-safe) ---------- */
+const tl=gsap.timeline({paused:true});
+function pose(ch,at,dur,map,ease='power2.inOut'){for(const k in map){const j=ch[k],a=j._r!=null?j._r:j.r;tl.fromTo(j,{r:a},{r:map[k],duration:dur,ease,onUpdate:j.apply,immediateRender:false},at);j._r=map[k];}}
+function setPose(ch,map){for(const k in map){ch[k].r=map[k];ch[k]._r=map[k];ch[k].apply();}}
+function tw(j,at,dur,from,to,ease='power2.out'){tl.fromTo(j,from,{...to,duration:dur,ease,onUpdate:j.apply,immediateRender:false},at);}
+const pop=(j,at,dur=.45,ease='back.out(2.4)')=>tw(j,at,dur,{sx:0,sy:0},{sx:1,sy:1},ease);
+const bump=(j,at,amt=.22)=>tl.fromTo(j,{sx:1,sy:1},{keyframes:{sx:[1,1+amt,1-amt*.4,1],sy:[1,1+amt,1-amt*.4,1]},duration:.42,ease:'none',onUpdate:j.apply,immediateRender:false},at);
+const fade=(el,at,a,b,dur=.12)=>tl.fromTo(el,{opacity:a},{opacity:b,duration:dur,ease:'none',immediateRender:false},at);
+/* GESTUR BERSIKU: siku tidak pernah berayun melewati lurus (itu terbaca "patah").
+   waveO(): offset lengan bawah saat melambai — tekuk 27–63° ke arah kepala, di-ease masuk/keluar. sgn +1 lengan kiri layar, −1 kanan.
+   bend(): batasi sudut relatif siku ke satu sisi (sisi = tanda tekukan pose itu), maks 150°. */
+const sstep=(a,b,t)=>{const q=clamp01((t-a)/(b-a));return q*q*(3-2*q);};
+const waveO=(t,t0,t1,sgn,ph=0,f=8.5)=>sgn*sstep(t0,t0+.3,t)*(1-sstep(t1-.3,t1,t))*(45+18*Math.sin(t*f+ph));
+const bend=(v,sgn,min=8,max=150)=>sgn*Math.min(max,Math.max(min,v*sgn));
+
+/* ======================= SCREEN LAYER (#LU: no camera, no blur): vignette + TEXT CARD ======================= */
+const UI={cards:[]},easeO=q=>{q=clamp01(q);return 1-Math.pow(1-q,3);},easeIO=q=>{q=clamp01(q);return q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;};
+{const vg=N('radialGradient',{id:'vigG',cx:.5,cy:.5,r:.75},defsS);[[0,0],[.55,0],[.8,.45],[1,.95]].forEach(([o,a])=>N('stop',{offset:o,'stop-color':'#0A1220','stop-opacity':a},vg));
+  UI.vig=R(0,0,1920,1080,'url(#vigG)',0,LU,{opacity:0});}
+/* kartu(t0,t1,{label,value,pre,suf,dec,src,paper,labelColor,numColor}) = TEXT CARD over the blurred + dimmed stage (its shot
+   gets dof on ALL four layers, e.g. [14,.5,.7], face=false; ramp it in with dofT = rack focus, no cut). ONE short label + ONE
+   big number that counts up + optional source line; never a VO sentence.
+   FORM = THE CHANNEL'S OWN, never the reference's: take the method (one label + one number over a
+   blurred stage), not the shape, colour or lettering. Default here = a hanging PRICE TAG (fits money topics): a paper tag on
+   a string from the top edge drops in, swings and settles; spaced caps label over a dotted perforation; number in the
+   channel's accent. Another channel: design another object (ticket, sticky note, receipt...), keep one label + one number. */
+function kartu(t0,t1,{label,value,pre='',suf='',dec=0,src='',paper=C.cream,labelColor='#1E6E47',numColor='#22855A'}){
+  const g=G({style:'display:none'},LU),tg=G({},g),tj=J(tg,960,-40);   /* pivot = the string's top above the frame (pendulum) */
+  const hw=Math.max(380,label.length*13.5+90),TAG=`M ${-hw} 400 L ${-hw+130} 290 L ${hw-130} 290 L ${hw} 400 L ${hw} 790 Q ${hw} 820 ${hw-30} 820 L ${-hw+30} 820 Q ${-hw} 820 ${-hw} 790 Z`;
+  PA(TAG,'#06101C',tg,{opacity:.28,transform:'translate(12,16)'});PA(TAG,paper,tg);PA(`M ${-hw+24} 792 L ${hw-24} 792`,null,tg,{stroke:'#F0E2C2','stroke-width':10,opacity:.8});
+  CI(0,335,30,'#EADBB8',tg);CI(0,335,17,'#3B4A42',tg,{opacity:.8});PA('M 0 0 L 0 335',null,tg,{stroke:'#EFE6D2','stroke-width':6,'stroke-linecap':'round'});
+  TX(0,446,label,38,labelColor,tg,{'letter-spacing':4});PA(`M ${-hw+70} 480 L ${hw-70} 480`,null,tg,{stroke:'#D2C29E','stroke-width':5,'stroke-dasharray':'1 15','stroke-linecap':'round'});
+  const ng=G({},tg),nj=J(ng,0,690),n2=TX(6,8,'',220,labelColor,ng,{opacity:.16}),nt=TX(0,0,'',220,numColor,ng,{'font-variant-numeric':'tabular-nums'});
+  const st=src?TX(0,764,src,27,'#8A7B5E',tg,{'font-weight':700,opacity:0}):null;UI.cards.push({t0,t1,g,tj,nj,nt,n2,st,value,pre,suf,dec});}
+/* wipe(at,{color,band,dIn,dOut}): slanted panel sweeps in right to left (dIn), the cut happens at `at` under it, then the panel
+   leaves the same way (dOut) revealing the next shot. Use for section changes / the channel ident, not for every cut. */
+const WIPES=[];
+function wipe(at,{color=C.money,band=C.gold,dIn=.3,dOut=.28}={}){const g=G({style:'display:none'},LU),poly=N('polygon',{points:'',fill:color},g),bd=G({},g);
+  PA('M -26 0 L 34 0 L -296 1080 L -356 1080 Z',band,bd);PA('M 34 0 L 50 0 L -280 1080 L -296 1080 Z',C.cream,bd);WIPES.push({at,dIn,dOut,g,poly,bd});}
+function uiFrame(t,s){setA(UI.vig,'opacity',vigAt(s,t).toFixed(3));
+  for(const w of WIPES){const on=t>=w.at-w.dIn&&t<w.at+w.dOut;setA(w.g,'style',on?'':'display:none');if(!on)continue;const inn=t<w.at,
+      q=inn?easeIO((t-w.at+w.dIn)/w.dIn):easeIO((t-w.at)/w.dOut),X=(2350-2750*q).toFixed(1),Xb=(2350-2750*q-330).toFixed(1);
+    setA(w.poly,'points',inn?`${X},0 2500,0 2500,1080 ${Xb},1080`:`-600,0 ${X},0 ${Xb},1080 -600,1080`);setA(w.bd,'transform',`translate(${X},0)`);}
+  for(const c of UI.cards){const on=t>=c.t0&&t<c.t1+.2;setA(c.g,'style',on?'':'display:none');if(!on)continue;const u=t-c.t0;
+    setA(c.g,'opacity',(1-clamp01((t-c.t1+.15)/.3)).toFixed(3));   /* soft exit while the focus pulls back */
+    const dq=clamp01(u/.34);c.tj.y=-720*Math.pow(1-dq,3);c.tj.r=u>=.34?6.5*Math.exp(-3.4*(u-.34))*Math.sin((u-.34)*9):-5*(1-dq);c.tj.apply();   /* drop + damped swing */
+    const nq=clamp01((u-.42)/.22),bk=nq<1?1+.12*Math.sin(nq*Math.PI):1;c.nj.sx=c.nj.sy=(.6+.4*easeO(nq))*bk;c.nj.apply();setA(c.nj.el,'opacity',nq>0?1:0);
+    const txt=c.pre+(c.value*easeO((u-.42)/.55)).toFixed(c.dec)+c.suf;if(c.nt.textContent!==txt){c.nt.textContent=txt;c.n2.textContent=txt;}
+    if(c.st)setA(c.st,'opacity',easeO((u-.7)/.3).toFixed(3));}}
+
+/* ======================= DEMO — ganti dengan cerita (satu panggung, ≥10 benda hidup, daftar shot berganti ukuran) ======================= */
+const P=scene('jalan',0,99,{x:960,y:560,z:1.12});let Y;
+{const p=P.g;
+  R(-600,-600,3200,2000,'url(#skyG)',0,p);
+  const sun=G({transform:'translate(560,130)'},p),rays=G({},sun);for(let i=0;i<10;i++){const a=i*36;LN(`M 0 -86 L 0 -118`,C.gold,10,rays,{transform:`rotate(${a})`});}
+  const sunC=CI(0,0,64,C.gold,sun);amb(t=>{rays.setAttribute('transform',`rotate(${t*14})`);sunC.setAttribute('r',64+2.5*Math.sin(t*2.1));});
+  const cloud=(x,y,s)=>{const g=G({},p);for(const [dx,dy,r] of [[0,0,46],[50,-18,56],[104,0,44],[52,14,40]])CI(dx*s,dy*s,r*s,C.white,g);return g;};
+  const c1=cloud(300,150,1),c2=cloud(1000,95,.8);amb(t=>{c1.setAttribute('transform',`translate(${300+t*18},150)`);c2.setAttribute('transform',`translate(${1000-t*12},95)`);});
+  PA('M-600 760 L-200 640 L300 700 L800 590 L1300 690 L1800 610 L2500 700 L2500 1400 L-600 1400 Z',C.hill,p);
+  R(-600,880,3200,600,C.grass,0,p);R(-600,880,3200,18,C.grass2,0,p);R(-600,940,3200,90,C.walk,0,p);R(-600,1030,3200,12,C.walk2,0,p);
+  stageLight(p,LIGHTS.siang,null,{area:[-600,-600,3200,2000]});   /* lapisan cahaya panggung: di atas langit/bukit/tanah, di bawah benda */
+  /* pohon: mahkota bernapas, dua daun gugur */
+  const tree=G({transform:'translate(330,880)'},p);R(-22,-300,44,300,C.trunk,8,tree);const crown=G({transform:'translate(0,-330)'},tree);
+  for(const [dx,dy,r,c] of [[-70,10,110,C.leaf2],[60,-10,120,C.leaf],[0,-90,120,C.leaf]])CI(dx,dy,r,c,crown);
+  amb(t=>crown.setAttribute('transform',`translate(0,-330) rotate(${1.6*Math.sin(t*1.3)})`));
+  [0,1].forEach(i=>{const lf=EL(0,0,14,7,C.leaf2,p);amb(t=>{const q=((t+i*3.1)/4.2)%1;lf.setAttribute('transform',`translate(${330+60*Math.sin(q*9+i)+i*80},${560+q*330}) rotate(${q*400})`);lf.setAttribute('opacity',q<.92?1:(1-q)/.08);});});
+  /* papan diegetik untuk ditunjuk */
+  const sg=G({transform:'translate(1330,880)'},p);R(-8,-210,16,210,C.trunk,4,sg);R(-120,-300,240,110,C.teal,16,sg);TX(0,-228,'35–44',64,C.white,sg);
+  /* burung + kupu-kupu */
+  const bird=LN('M -16 0 Q -8 -10 0 0 Q 8 -10 16 0',C.ink,4,p);amb(t=>bird.setAttribute('transform',`translate(${-100+((t*160)%2300)},${200+12*Math.sin(t*3)}) scale(1,${.6+.4*Math.sin(t*14)})`));
+  const bfl=[];[0,1].forEach(i=>{const b=G({},p);bfl.push(b);const w1=EL(-8,0,10,7,i?C.coral:C.gold,b),w2=EL(8,0,10,7,i?C.coral:C.gold,b);
+    amb(t=>{b.setAttribute('transform',`translate(${900+i*500+120*Math.sin(t*.7+i*2)},${820+30*Math.sin(t*1.9+i)})`);const s=.35+.65*Math.abs(Math.sin(t*16+i));w1.setAttribute('rx',10*s);w2.setAttribute('rx',10*s);});});
+  /* rumput bergoyang */
+  const grs=[];for(let i=0;i<14;i++){const x=-200+i*170+hash(i)*60,gb=LN('M 0 0 Q 4 -22 2 -40',C.grass2,5,p);grs.push(gb);amb(t=>gb.setAttribute('transform',`translate(${x},${884}) rotate(${6*Math.sin(t*2.2+i)})`));}
+  Y=puppet(p,760,960,1,'you',{light:LIGHTS.siang,sc:P});
+  /* cahaya latar = cahaya tokoh: satu gradasi + rim per BENDA (kelompokkan bentuk satu benda dalam satu <g> dulu) */
+  [tree,sg].forEach(el=>lightObj(el,LIGHTS.siang));
+  /* depth layers for the depth of field: far = sky/hill/ground/tree (default), yard = sign + grass, front = the character
+     (+ contact shadows), near = things between camera and subject (butterflies) */
+  layerize(P,[[sg,'yard'],...grs.map(g=>[g,'yard']),[Y.sh2,'front'],[Y.sh1,'front'],[Y.place,'front'],...bfl.map(b=>[b,'near'])]);}
+charAmb(Y,.3);
+/* timeline demo: senyum → melambai (siku dibatasi) → menunjuk papan (IK) → berjalan → panik (tangan ke kepala) → lega */
+expr(Y,0,'smile',.01);Y.look0=[.2,0];
+pose(Y,.8,.35,{Larm:125});Y.extra=(t,ch)=>{ch.Lfore.o=waveO(t,.8,2.9,1);};pose(Y,2.75,.35,{Larm:5,Lfore:-6});
+expr(Y,.85,'grin',.25);look(Y,.9,0,0);
+const [pA,pF]=ik(Y,'R',toTorso(Y,1330,640),150);Y.handKeys.R=[[0,'open'],[3.25,'point'],[4.3,'open']];
+pose(Y,3.2,.4,{Rarm:pA,Rfore:pF});look(Y,3.2,.85,-.3,.15);expr(Y,3.25,'curious',.3);pose(Y,4.25,.35,{Rarm:-5,Rfore:6});
+Y.walks.push({t0:4.5,t1:5.8,dx:300/Y.scale,step:.34});look(Y,4.5,.6,0);
+const [hLA,hLF]=ik(Y,'L',[-225,-650],77),[hRA,hRF]=ik(Y,'R',[225,-650],77);
+pose(Y,6.0,.3,{Larm:hLA,Lfore:hLF,Rarm:hRA,Rfore:hRF},'back.out(1.4)');Y.shakes.push([6.05,6.7,10]);expr(Y,6.02,'panic',.15,true);look(Y,6.05,0,0);
+pose(Y,6.95,.45,{Larm:5,Lfore:-6,Rarm:-5,Rfore:6});expr(Y,7.0,'relief',.3,true);expr(Y,7.35,'smile',.3);
+finishFace(Y,'neutral');
+/* SHOT LIST (grammar + pacing): 4 shots / 2 cuts in 8 s; one cut is a whip pan, one sits under a wipe (demo only:
+   in an episode most cuts stay plain). Size still changes (medium → MCU → insert → wide → CU →
+   card), but inside one place by a MOVE with the focus following; cuts only where the sentence and the subject change. */
+shot('S1 MEDIUM tersenyum → push ke MCU saat melambai',P,0,2.75,[760,640,1.35],[780,600,2.05],[{far:[2.5,.95,.95]},{far:[7,.82,.88],yard:[4,.9,.95]}],[.08,.22],true,{mv:[.55,1.25]});
+shot('T1 WHIP PAN ke papan (transisi: pindah tempat di panggung yang sama)',P,2.75,3.1,[780,598,2.05],[1230,650,2.6],[{far:[7,.82,.88],yard:[4,.9,.95]},{far:[10,.75,.85],near:[6,1,1]}],.25,false,{tr:'whip'});
+shot('S2 INSERT tangan menunjuk papan',P,3.1,4.4,[1230,650,2.6],[1234,650,2.7],{far:[10,.75,.85],near:[6,1,1]},.25,false);
+shot('S3 WIDE berjalan → push ke wajah panik',P,4.4,6.9,[960,560,1.12],[1060,540,3.0],[{},{far:[12,.7,.8],yard:[9,.75,.85]}],[.06,.35],true,{mv:[5.75,6.3]});
+shot('S4 KARTU angka (rack focus, framing sama)',P,6.9,DUR+1,[1060,540,3.0],[1060,540,3.06],[{far:[12,.7,.8],yard:[9,.75,.85]},{far:[14,.5,.7],yard:[14,.5,.7],front:[14,.5,.7],near:[14,.5,.7]}],[.35,.35],false,{dofT:[6.9,7.25]});
+wipe(4.4);   /* contoh wipe; di episode: hanya di pergantian bagian / ident, cut lain tetap cut biasa */
+kartu(6.9,DUR+1,{label:'CONTOH · USIA 35–44',value:42,suf:'%',src:'Sumber: tulis sumber datanya di sini'});
+tl.to({},{duration:.01},DUR-.01);
+
+/* ---------- frame + controls: autoplay + loop, no player; ?debug=1 panel; ?clean=1 hold ---------- */
+function frame(){const t=tl.time();for(const f of AMB)f(t);for(const j of JALL)j.apply();stageFrame(t);lightBodies();lightObjs();}
+tl.eventCallback('onUpdate',frame);
+const q=new URLSearchParams(location.search),vo=$('#vo'),hasVO=!!vo.getAttribute('src');let audioOn=false;
+function start(){tl.pause();tl.time(0,false);frame();tl.play();if(hasVO){vo.currentTime=0;vo.play().then(()=>audioOn=true).catch(()=>{});}}
+tl.eventCallback('onComplete',()=>setTimeout(start,0));
+gsap.ticker.add(()=>{if(!audioOn||tl.paused())return;if(Math.abs(vo.currentTime-tl.time())>.12)vo.currentTime=tl.time();});
+if(new URLSearchParams(location.search).has('proporsi'))setTimeout(()=>{const r=cekProporsi(),d=document.createElement('pre');d.style.cssText='position:fixed;left:8px;top:8px;z-index:99;background:#111c;color:#fff;font:14px/1.4 monospace;padding:8px 10px;border-radius:6px';const NL=String.fromCharCode(10);d.textContent='rig     legs  wrist   upFore shoe  hasil'+NL+r.map(x=>[x.rig.padEnd(7),String(x.legs).padEnd(5),String(x.wrist).padEnd(7),String(x.upFore).padEnd(6),String(x.shoe).padEnd(5),x.ok].join(' ')).join(NL);document.body.appendChild(d);},400);
+window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause();tl.time(t,false);frame();},play:start,minZ:()=>MINZ};
+addEventListener('keydown',e=>{if(/^[rR]$/.test(e.key))start();if(e.code==='Space'){e.preventDefault();tl.paused()?tl.play():tl.pause();}});
+if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dScrub'),ck=$('#dClock');let drag=false;
+  gsap.ticker.add(()=>{if(!drag)sc.value=String(tl.time()/DUR*1000);ck.textContent=tl.time().toFixed(2)+'s';$('#dPlay').textContent=tl.paused()?'Play':'Pause';});
+  sc.addEventListener('pointerdown',()=>{drag=true;tl.pause();});addEventListener('pointerup',()=>drag=false);
+  sc.addEventListener('input',()=>{tl.pause();tl.time(sc.value/1000*DUR,false);frame();if(audioOn)vo.pause();});$('#dPlay').onclick=()=>{if(tl.paused()){tl.play();if(hasVO){vo.currentTime=tl.time();vo.play().then(()=>audioOn=true).catch(()=>{});}}else{tl.pause();vo.pause();}};}
+const IMGS=Object.values(PI_).map(v=>KV+v[0]+'.png');
+const imgReady=Promise.all(IMGS.map(s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=s;})));
+Promise.all([document.fonts.load('800 80px "Baloo 2"').catch(()=>{}),document.fonts.ready,imgReady]).then(()=>{tl.time(0,false);frame();window.OPENER.ready=true;if(q.has('clean'))return;if(!hasVO){start();return;}
+  vo.play().then(()=>{audioOn=true;vo.currentTime=0;tl.play(0);}).catch(()=>{const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);start();};addEventListener('pointerdown',go);addEventListener('keydown',go);});});
+</script>
+</body>
+</html>

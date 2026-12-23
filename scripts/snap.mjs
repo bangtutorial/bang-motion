@@ -32,7 +32,7 @@ await mkdir(outDir, { recursive: true });
 const browser = await puppeteer.launch({ headless: 'new', args: ['--enable-gpu', '--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('PAGEERROR', e.message));
-await page.goto(URL, { waitUntil: 'networkidle0' });
+await page.goto(URL, { waitUntil: 'load', timeout: 120000 });   // 'networkidle0' rapuh bila ada font web/CDN
 await page.waitForFunction('window.OPENER && window.OPENER.ready && (!window.OPENER.clipsReady || window.OPENER.clipsReady())', { timeout: 60000 });
 const { W, H } = await page.evaluate(() => ({ W: window.OPENER.W || 1920, H: window.OPENER.H || 1080 }));
 await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
