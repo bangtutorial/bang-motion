@@ -53,7 +53,7 @@ Every deliverable is one `index.html`: double-click to play, autoplay + loop, `?
 
 ## Style gallery
 
-> Each frame below is a **single static scene** built for this README with **fictional brands and data**. The portrait, product photos, port photo, engraving, and cartoon cutouts were generated with GPT Image 2.5; the cartoon stage frame is a still from its starter's Canvas demo; everything else is HTML, CSS, and SVG. Real projects take their palette, type, and imagery from your brand.
+> Each frame below is a **single static scene** built for this README with **fictional brands and data**. The portrait, product photos, port photo, engraving, and cartoon cutouts were generated with GPT Image 2.5; the cartoon stage frame is a still from its starter's Canvas demo; the satellite map uses NASA Blue Marble imagery and Natural Earth borders, both public domain; everything else is HTML, CSS, and SVG. Real projects take their palette, type, and imagery from your brand.
 
 <table>
 <tr>
@@ -78,7 +78,10 @@ Every deliverable is one `index.html`: double-click to play, autoplay + loop, `?
 </tr>
 <tr>
 <td><img src="docs/gallery/06-cartoon-stage.jpg" alt="Cartoon stage explainer"><br><b>Cartoon stage</b> · explainer<br><sub>One living stage per scene, springy characters that act, a camera that follows them, cartoon sound. Education with characters.</sub></td>
-<td><img src="docs/gallery/12-more-combinations.jpg" alt="Style brief with three concept candidates and one recommended pick"><br><b>…and many more</b><br><sub>10 styles × 19 concepts × 9 render families — three candidates, one pick.</sub></td>
+<td><img src="docs/gallery/13-satellite-map.jpg" alt="Satellite map explainer"><br><b>Satellite map</b> · explainer<br><sub>One globe the camera flies over, regions that glow when named, routes with moving cargo, pinned cards. Geography, trade, exploration history.</sub></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/gallery/12-more-combinations.jpg" width="50%" alt="Style brief with three concept candidates and one recommended pick"><br><b>…and many more</b><br><sub>10 styles × 19 concepts × 9 render families — three candidates, one pick.</sub></td>
 </tr>
 </table>
 
