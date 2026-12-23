@@ -14,7 +14,7 @@ Openers, promos, product demos, kinetic typography, and explainers — built as 
 
 <img src="docs/gallery/hero.jpg" alt="A grid of styles Bang Motion can build: grainy gradient opener, SaaS product tour, flat pop promo with photos, visual journalism explainer, continuous action explainer, cartoon collage explainer" width="100%">
 
-[What you can make](#what-you-can-make) · [Style gallery](#style-gallery) · [Workflow](#recommended-workflow) · [Example prompts](#example-prompts) · [Install](#install) · [FAQ](#faq)
+[What's new](#whats-new-in-1531) · [What you can make](#what-you-can-make) · [Style gallery](#style-gallery) · [Workflow](#recommended-workflow) · [Example prompts](#example-prompts) · [Install](#install) · [FAQ](#faq)
 
 </div>
 
@@ -26,6 +26,16 @@ Ask an AI agent for "a video" and you usually get **slides**: one section per id
 
 It also stops every project from looking the same. The look is **derived from your brand** through a required style brief, the structure is **chosen from a menu of concepts**, and nothing is inherited from the starter or copied from a reference.
 
+## What's new in 1.53.1
+
+- **Cartoon characters that act.** The cartoon stage has a new engine: eyes, head, body, and hair move with their own delays, hands have five fingers, arms and legs keep human proportions, and the camera follows, shakes, and dives into objects.
+- **Characters from an image model.** Generate a part sheet, run one script, and the same engine animates it. Painted arms and legs bend as one piece, with no visible joints.
+- **Sound effects.** 26 cartoon sounds synthesized in code, timed to the animation and lowered while the voice speaks. Your own recordings work too.
+- **Talking-head edits and satellite-map explainers.** Both added since 1.19.0.
+- **After Effects.** Export a finished web animation as an editable comp, or build a cartoon explainer directly inside AE.
+
+Full history in [CHANGELOG.md](CHANGELOG.md) (in Indonesian).
+
 ## What you can make
 
 | | Output | Typical length |
@@ -36,7 +46,6 @@ It also stops every project from looking the same. The look is **derived from yo
 | 📺 **Bumpers, idents, channel intros** | short brand moments that loop | 3–10 s |
 | 🧭 **Explainers** | seven explainer styles, optional voice-over sync, 16:9 or 9:16 | 30–120 s |
 | 🗣️ **Talking-head edits** | your recording becomes the base layer: pauses cut, word-by-word captions, smooth zooms on emphasized sentences, b-roll per sentence (motion graphics, text, photos, footage, source screenshots), objects placed behind the speaker | 20 s – 3 min |
-| ✏️ **Line-art videos** | the object each sentence talks about, drawn as a moving line — motivational and quote videos, light explainers | 20–60 s |
 | 🎥 **Video layers** | your own or generated clips placed like footage — inside devices, frames, and masks, locked to the timeline | — |
 | 🎞️ **After Effects versions** | a finished web animation exported to AE as an editable comp (JSX script + keyframe data), or cartoon explainers built directly inside AE through the Higgsfield MCP bridge | — |
 
@@ -44,7 +53,7 @@ Every deliverable is one `index.html`: double-click to play, autoplay + loop, `?
 
 ## Style gallery
 
-> Each frame below is a **single static scene** built for this README with **fictional brands and data**. The portrait, product photos, port photo, engraving, and cartoon cutouts were generated with GPT Image 2.5; the cartoon stage frame is a still from its starter's Canvas demo; everything else is HTML, CSS, and SVG. Real projects take their palette, type, and imagery from your brand.
+> Each frame below is a **single static scene** built for this README with **fictional brands and data**. The portrait, product photos, port photo, engraving, and cartoon cutouts were generated with GPT Image 2.5, the painted cartoon characters with GPT Image 2.6. The two cartoon stage frames are stills from their starters' demos; everything else is HTML, CSS, and SVG. Real projects take their palette, type, and imagery from your brand.
 
 <table>
 <tr>
@@ -69,7 +78,10 @@ Every deliverable is one `index.html`: double-click to play, autoplay + loop, `?
 </tr>
 <tr>
 <td><img src="docs/gallery/06-cartoon-stage.jpg" alt="Cartoon stage explainer"><br><b>Cartoon stage</b> · explainer<br><sub>One living stage per scene, springy characters that act, a camera that follows them, cartoon sound. Education with characters.</sub></td>
-<td><img src="docs/gallery/12-more-combinations.jpg" alt="Style brief with three concept candidates and one recommended pick"><br><b>…and many more</b><br><sub>10 styles × 19 concepts × 9 render families — three candidates, one pick.</sub></td>
+<td><img src="docs/gallery/13-cartoon-stage-painted.jpg" alt="Cartoon stage explainer with painted characters"><br><b>Cartoon stage, painted characters</b> · explainer<br><sub>The same engine with characters from an image model: textured hair, fabric, and shoes, limbs that bend without joints. One to three lead characters.</sub></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/gallery/12-more-combinations.jpg" width="50%" alt="Style brief with three concept candidates and one recommended pick"><br><b>…and many more</b><br><sub>10 styles × 19 concepts × 9 render families — three candidates, one pick.</sub></td>
 </tr>
 </table>
 
@@ -132,7 +144,7 @@ Each concept ships as principles and a menu of openings, transitions, and ending
 | Visual journalism | black, real photos with source tags, highlighter, dashed annotations | news, current issues |
 | White catalog | white grid, photo cutouts, mixed typography, scribbles | products, brands |
 | Vintage sketch | sepia paper, engraving art, classic serifs, rust annotations | history, biography |
-| Cartoon stage | one stage per scene, springy full-body characters with five-finger hands, overlapping action, a camera that follows and dives into objects, object-carried transitions, cartoon sound effects, no captions; characters are drawn in code by default, or built from painted part sheets made with an image model | education with characters |
+| Cartoon stage | one stage per scene, springy full-body characters with five-finger hands, overlapping action, a camera that follows and dives into objects, object-carried transitions, cartoon sound effects, no captions; characters drawn in code by default, or painted ones from an image model | education with characters |
 | Satellite map | one satellite map the camera flies over, flat map ↔ globe, glowing regions, routes with moving cargo, pinned cards | geography, trade, routes, exploration history |
 
 </details>
@@ -184,10 +196,10 @@ Promo for our editing app with a screen recording playing inside a laptop mockup
 A cartoon explainer on why volcanoes erupt, for kids, 9:16, I will send a voice-over later.
 ```
 ```text
-Edit this recording of me talking: cut the pauses, add captions and b-roll. Show me the plan first.
+A cartoon explainer on how vaccines work, with two characters generated by an image model. Show me the characters first.
 ```
 ```text
-A 30-second motivational video in line art, one idea per sentence. Script attached.
+Edit this recording of me talking: cut the pauses, add captions and b-roll. Show me the plan first.
 ```
 
 **Getting better results**
@@ -276,7 +288,6 @@ references/
   kartun-lentur.md               cartoon characters: acting, hands, camera, transitions, sound
   peta-satelit.md                satellite-map explainers (globe ↔ flat map, glowing regions, routes)
   edit-talking-head.md           editing a talking-head recording
-  garis-2d.md                    line-art skin
   architecture.md                stage, camera rig, determinism, export
   after-effects.md               exporting a web animation to After Effects (JSX)
   ae-native-adaptation.md        refining an AE version with native features
@@ -293,7 +304,6 @@ assets/
                                  cartoon stage with generated, jointed characters + shot list
   contoh-tokoh/                  sample character sheets and parts for the two starters above
   starter-talking-head.html      talking-head edit: video base, captions, smooth zoom, b-roll
-  starter-garis2d.html           line-art skin
 scripts/
   snap.mjs                       verify: capture key seconds
   export-frames.mjs              export: frame-by-frame PNG → MP4
@@ -355,11 +365,23 @@ Yes. Clips become footage layers: trimmed, masked, graded, and animated with the
 </details>
 
 <details>
+<summary><b>Can I use my own cartoon characters?</b></summary>
+
+Yes. By default characters are drawn in code, so a new one takes a few lines. For a textured look, the agent generates a reference and three part sheets per character with an image model, shows you the design first, then cuts and animates them. Hair has to fit in one front piece; long hair behind the body is not supported yet.
+</details>
+
+<details>
+<summary><b>Does it make sound?</b></summary>
+
+It can add sound effects synthesized in code or taken from your own recordings, and lower them while a voice-over speaks. It does not compose music; bring your own track.
+</details>
+
+<details>
 <summary><b>Can it build in After Effects?</b></summary>
 
 Yes, in two ways:
 
-- **Export a finished web animation.** The agent records the page frame by frame and converts it to layers and keyframes; you run the generated JSX script in AE (File → Scripts → Run Script File). Timing matches the web version, and the layers stay editable. WebGL scenes do not carry over.
+- **Export a finished web animation.** The agent records the page frame by frame and converts it to layers and keyframes; you run the generated JSX script in AE (File → Scripts → Run Script File). Timing matches the web version, and the layers stay editable. WebGL and Canvas scenes do not carry over, so for a cartoon stage that must end up in AE, say so at the start: the agent then uses the SVG starter.
 - **Build directly in AE.** For cartoon explainers: with After Effects open and the Higgsfield MCP bridge connected, the agent builds compositions, characters, and keyframes in AE itself.
 </details>
 

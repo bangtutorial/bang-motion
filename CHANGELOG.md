@@ -1,6 +1,6 @@
 # Changelog
 
-## Belum dirilis
+## 1.53.1 — 2026-12-24
 
 **Kartun panggung bertokoh dibuat ulang supaya tidak kaku ("kartun lentur").**
 - **Starter baru `starter-explainer-panggung-lentur.html`** (Canvas 2D, satu berkas, tanpa pustaka), sekarang bawaan untuk
@@ -22,9 +22,10 @@
   menulis `ukur` dan `gaya` tiap tokoh, dan menggabungkan semuanya ke satu HTML. Contoh lembar di `assets/contoh-tokoh/lentur/`.
 - `kanvas.mjs dekat` merender 3× dan bisa memotret bahu, siku, dan pinggul.
 - Panduan baru `references/kartun-lentur.md`; SKILL.md, README, `kartun-panggung.md`, dan `explainer.md` diarahkan ke sana.
-  Starter SVG/GSAP tetap ada untuk ekspor After Effects, starter raster untuk tokoh dari generator gambar.
+  Starter SVG/GSAP tetap ada untuk ekspor After Effects, starter raster untuk video dengan daftar shot dan depth of field.
 
-## 1.53.1 — 2026-11-05
+**Gaya garis 2D (line art) dihapus** karena tidak dipakai: `references/garis-2d.md`, `assets/starter-garis2d.html`, dan semua
+rujukannya. Video motivasi/kutipan tetap bisa dibuat; gayanya dipilih di style brief.
 
 **Overscan lapis depth of field.** Blur CSS menarik transparan dari luar `<svg>` seukuran frame sehingga keempat tepi video
 memudar. Starter raster: keempat lapis (`#scene`, `#LY`, `#LF`, `#LN`) kini overscan 64 px; catatan di

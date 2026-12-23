@@ -15,7 +15,7 @@ bukan hukum. Font, warna, dan konten selalu milik brand user.
 6. Glow yang benar (dan kapan tidak)
 7. Latar Three.js: nebula, debu, grid, ornamen 3D, bloom
 7b–7d. Latar terang & pergantian, gerak latar, permukaan latar (termasuk grainy gradient)
-7e. Menu gaya render objek (flat, clay, glossy, kaca, isometrik, garis 2D, emas, garis neon)
+7e. Menu gaya render objek (flat, clay, glossy, kaca, isometrik, emas, garis neon)
 8. Tile ikon & mockup UI
 9. Ketikan / angka hidup yang deterministik
 9b. Video sebagai layer footage (clip, sinkron timeline, ekspor)
@@ -563,16 +563,12 @@ berputar dan ternyata benda 3D). Mencampur tanpa alasan terasa seperti kumpulan 
 | Isometrik | sudut 30°, tanpa perspektif, blok rapi | transform isometri CSS atau kamera ortografik | properti, SaaS, peta proses |
 | Logam/marmer realistis | PBR, kedalaman bidang, gelap sinematik | Three.js PBR + HDRI + DOF, atau render/generator diimpor sebagai lapisan | penghargaan, mewah, event |
 | Garis neon di gelap | outline tipis bercahaya, lengkung/bingkai berlapis | SVG stroke + glow tipis, atau garis Three.js | tech, musik, portal |
-| Garis 2D (line art) | benda yang dibicarakan digambar sebagai kontur + sedikit garis dalam; satu bagian beraksen; latar polos | SVG path + GSAP (`assets/starter-garis2d.html`); gerak dari garis yang digambar, sendi, isi naik | motivasi/kutipan, explainer ringan, opener bertema |
 | Ilustrasi karakter flat | tokoh vektor, warna hangat, tekstur tipis | SVG/PNG berlapis | komunitas, layanan, explainer |
 
 - Objek realistis (logam, marmer, perangkat) paling efisien dibuat sebagai gambar/video dari
   generator atau render 3D, lalu dianimasikan sebagai lapisan (parallax, masuk/keluar, DOF
   palsu) — jangan memaksa Three.js bila hasilnya jauh di bawah.
 - Gaya render ditulis di style brief dan berbeda dari proyek sebelumnya.
-- **Garis 2D** punya dokumen sendiri (`references/garis-2d.md`) karena mudah gagal di satu titik:
-  bentuknya jatuh jadi kotak/lingkaran/batang untuk semua naskah, padahal bendanya harus benda yang
-  dibicarakan kalimat itu — digambar sebagai kontur, garis dalam, dan bagian penanda.
 
 ## 8. Tile ikon & mockup UI
 

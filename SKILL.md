@@ -1,6 +1,6 @@
 ---
 name: bang-motion
-description: Membangun motion graphic sinematik di browser (promo video, opener, intro, bumper, kinetic typography, explainer/video penjelasan bergambar 16:9 atau 9:16) memakai HTML + CSS + GSAP (+ Three.js bila perlu), dengan hasil yang bergerak seperti video sungguhan — bukan slide presentasi. Gunakan skill ini setiap kali user meminta "video promo", "opener", "intro animasi", "motion graphic", "bumper", "kinetic typography", "animasi teks sinematik", "explainer", "video penjelasan" (jurnalisme visual, kartun edukasi, kolase, peta satelit/bola dunia dengan rute dan wilayah yang menyala), atau meminta video motivasi/kutipan, atau gaya "garis"/line art, atau mengirim REKAMAN ORANG BICARA (talking head) dan ingin diedit — caption per kata, judul, elemen grafis, b-roll, dan kamera yang tidak diam, atau menunjukkan referensi video promosi/explainer dan ingin dibuatkan versi web-nya — bahkan bila mereka tidak menyebut kata "motion graphic" secara eksplisit. Juga gunakan bila user mengeluh hasil animasi web "seperti PPT/presentasi" dan ingin lebih sinematik, atau ingin merender animasi web menjadi file video MP4, atau ingin versi After Effects (.aep / script jsx) dari animasi web yang sudah dibuat, atau ingin explainer kartun dibangun LANGSUNG di After Effects lewat bridge/MCP Higgsfield (tanpa JSX).
+description: Membangun motion graphic sinematik di browser (promo video, opener, intro, bumper, kinetic typography, explainer/video penjelasan bergambar 16:9 atau 9:16) memakai HTML + CSS + GSAP (+ Three.js bila perlu), dengan hasil yang bergerak seperti video sungguhan — bukan slide presentasi. Gunakan skill ini setiap kali user meminta "video promo", "opener", "intro animasi", "motion graphic", "bumper", "kinetic typography", "animasi teks sinematik", "explainer", "video penjelasan" (jurnalisme visual, kartun edukasi, kolase, peta satelit/bola dunia dengan rute dan wilayah yang menyala), atau meminta video motivasi/kutipan, atau mengirim REKAMAN ORANG BICARA (talking head) dan ingin diedit — caption per kata, judul, elemen grafis, b-roll, dan kamera yang tidak diam, atau menunjukkan referensi video promosi/explainer dan ingin dibuatkan versi web-nya — bahkan bila mereka tidak menyebut kata "motion graphic" secara eksplisit. Juga gunakan bila user mengeluh hasil animasi web "seperti PPT/presentasi" dan ingin lebih sinematik, atau ingin merender animasi web menjadi file video MP4, atau ingin versi After Effects (.aep / script jsx) dari animasi web yang sudah dibuat, atau ingin explainer kartun dibangun LANGSUNG di After Effects lewat bridge/MCP Higgsfield (tanpa JSX).
 license: MIT
 metadata:
   author: Bang Tutorial
@@ -132,9 +132,7 @@ yang utama.
 Starter dinamai menurut kategorinya: `starter-opener.html` untuk opener, promo,
 bumper, intro, dan kinetic typography; `starter-explainer-*.html` untuk explainer,
 dengan akhiran mode/gaya (`-kartun`, `-jurnalisme`, `-katalog`, `-sketsa` = kolase;
-tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung). `starter-garis2d.html` bukan kategori
-melainkan KULIT (dunia digambar sebagai garis) yang bisa dipakai untuk opener, bumper, video
-motivasi, maupun explainer ringan — aturannya di `references/garis-2d.md`. Kartun panggung adalah
+tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung). Kartun panggung adalah
 mode explainer (gaya 6), bukan kategori sendiri: tujuannya tetap menjelaskan dengan
 VO, yang berbeda hanya cara produksinya.
 
@@ -146,7 +144,7 @@ VO, yang berbeda hanya cara produksinya.
 | Kinetic typography / lirik | 15–60 dtk | teks adalah subjek; split per kata/huruf; ritme mengikuti audio | `techniques.md` (split + blur berarah, pan 3D per kata) |
 | Title / lower third / bumper segmen | 2–6 dtk | elemen kecil di atas footage, masuk-keluar bersih, latar transparan | `techniques.md` |
 | Explainer / video penjelasan | 30–90 dtk | fakta bersumber, entitas tampil, sudut pandang berganti, tujuh gaya termasuk peta satelit | `references/explainer.md` (+ `references/peta-satelit.md`) + starter per gaya |
-| Video motivasi / kutipan | 20–60 dtk | satu kalimat per shot, banyak ruang kosong, BENDA YANG DIBICARAKAN kalimat itu (bukan kotak/lingkaran), satu bagian beraksen | `references/garis-2d.md` (kulit yang paling sering dipakai) + `opener-konsep.md` |
+| Video motivasi / kutipan | 20–60 dtk | satu kalimat per shot, banyak ruang kosong, teks pendek, gambarnya BENDA YANG DIBICARAKAN kalimat itu (bukan kotak/lingkaran); gaya dipilih di style brief | `references/opener-konsep.md` + `references/techniques.md` (gaya render §7e) |
 | Edit talking head | 20 dtk–3 mnt | rekaman orang bicara jadi lapisan dasar: jeda dan salah ucap dipotong hanya bila user setuju, caption per kata, zoom halus sepanjang kalimat yang ditekankan, b-roll satu sampai banyak kalimat utuh (motion graphic, teks saja, foto, footage, bukti sumber, foto beranimasi), objek di belakang orang, sisipan motion graphic di atas rekaman | `references/edit-talking-head.md` + `assets/starter-talking-head.html` |
 
 ## Explainer dan karakter: baca sebelum menentukan shot
@@ -563,15 +561,11 @@ bagian 1 dan 1b. Ringkasnya:
 - [ ] Talking head: objek di belakang orang hanya bila kamera diam, bersinggungan dengan siluet,
       tidak terlihat sebelum detik masuknya, hemat (2–4 momen per menit).
 - [ ] Talking head: gaya render b-roll dipilih dari menu tema (flat, clay, glossy, isometrik,
-      jurnalisme, katalog, kartun, sketsa, garis) — bukan garis sebagai bawaan.
+      jurnalisme, katalog, kartun, sketsa) — bukan garis kontur sebagai bawaan.
 - [ ] Talking head: warna dari brand / `palet-dari-rekaman.py` / topik beralasan — bukan palet
       kebiasaan; caption dan panel satu rona aksen.
 - [ ] Talking head: terang panel b-roll sepadan dengan terang rekaman, dan tidak ada label sudut,
       penomoran bab, garis pembingkai, baris kaki, atau judul panel — grafiknya sendiri yang jadi judul.
-- [ ] Garis 2D: tiap benda bisa DISEBUT NAMANYA tanpa membaca teks (bukan kotak/lingkaran/batang);
-      benda berganti tiap kalimat; hanya satu bagian beraksen; warna dari token, bukan ditulis di
-      path; benda mengisi frame; teks pendek rata tengah (bukan paragraf); pantulan/sorot ikut
-      bendanya; suasana tipis saja (partikel, satu titik cahaya) — bukan hiasan.
 - [ ] Rasio default 16:9 / mengikuti layar; 9:16 hanya bila diminta. Tanpa
       subtitle/caption kecuali diminta. Tata letak referensi (panel, subtitle)
       tidak disalin — hanya prinsipnya
@@ -669,8 +663,6 @@ dan buat layer dari belakang ke depan. Build 10 panggung ≈ 1 jam, 0 kredit.
 | `scripts/kata-dari-transkrip.py` | transkrip berwaktu (JSON Whisper / SRT) → daftar `WORDS` per kata + titik awal frasa |
 | `scripts/pisah-subjek.py` | rentang rekaman → potongan orang ber-alpha (WebM VP9) lewat RVM (GPL-3.0, dipasang user via torch hub) untuk OBJEK DI BELAKANG ORANG; dengan pemanasan dan pratinjau tepi |
 | `scripts/palet-dari-rekaman.py` | video user → terang ruangan, netral latar, dan aksen dari benda di frame (kulit dikecualikan) → potongan `:root` untuk caption + panel; menolak mengusulkan aksen bila rekaman tidak punya warna menonjol |
-| `references/garis-2d.md` | KULIT GARIS 2D (line art): BENTUK = BENDA YANG DIBICARAKAN (uji satu kata benda), cara menggambar benda (kontur + garis dalam + bagian penanda), warna sebagai token bukan hardcode, satu kalimat satu panggung, gerak dari garis yang digambar/sendi/isi naik/penanda meluncur, jebakan |
-| `assets/starter-garis2d.html` | KULIT garis 2D: SVG + GSAP, `obyek()`/`garis()`/`lingkaran()`/`sendi()`/`terisi()`/`meluncur()`/`gambar()` + suasana `partikel()`/`permukaan()`/`pijar()`/`sorot()`/`pantulan()`/`gema()`/`balik()`, teks pendek rata tengah, rig kamera 2D + panggung & cut, warna token `:root` |
 | `references/explainer.md` | bila yang diminta explainer/video penjelasan (kartun+VO, jurnalisme visual foto, katalog putih, sketsa vintage, atau aksi kontinu; default 16:9, 9:16 hanya bila diminta) |
 | `references/architecture.md` | saat scaffold / butuh alasan di balik struktur |
 | `references/techniques.md` | saat membangun adegan & efek (termasuk ukuran shot §3b, grainy gradient §7d, menu gaya render objek §7e, dan video sebagai layer footage §9b) |

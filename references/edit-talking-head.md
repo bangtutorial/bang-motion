@@ -762,9 +762,8 @@ user sebelum membuat. Pembuat gambar sering membatasi jumlah permintaan bersamaa
 ### Gaya render motion graphic: dipilih dari tema, bukan garis bawaan
 
 Untuk b-roll jenis motion graphic, skill ini punya banyak gaya render; pakai **salah satunya**, dipilih dari topik
-dan suasana rekaman, lalu ditulis beserta alasannya di rancangan. **Tidak ada gaya bawaan.** Gaya
-garis (kontur saja) hanyalah satu pilihan di menu — kalau semua video keluar sebagai garis, itu
-tanda gaya tidak dipilih, hanya disalin.
+dan suasana rekaman, lalu ditulis beserta alasannya di rancangan. **Tidak ada gaya bawaan.** Kalau
+semua video keluar sebagai garis kontur, itu tanda gaya tidak dipilih, hanya diambil yang paling mudah.
 
 | Gaya | Rujukan | Terasa | Cocok untuk |
 |---|---|---|---|
@@ -776,7 +775,6 @@ tanda gaya tidak dipilih, hanya disalin.
 | Katalog / tempel foto | `explainer.md` + `starter-explainer-katalog.html` | nyata, konkret | produk, perbandingan barang |
 | Kartun / karakter | `explainer.md`, `kartun-panggung.md` | ringan, bercerita | cerita, analogi, humor |
 | Sketsa tangan | `explainer.md` + `starter-explainer-sketsa.html` | personal, sedang berpikir | penjelasan konsep, opini |
-| Garis 2D (kontur) | `garis-2d.md` | tenang, puitis | motivasi, refleksi |
 
 Aturannya:
 
